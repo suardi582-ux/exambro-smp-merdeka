@@ -30,7 +30,7 @@ function initStudentListeners() {
 
     const loginForm = document.getElementById('student-login-form');
     if (loginForm) {
-        loginForm.addEventListener('submit', function (e) {
+        loginForm.addEventListener('submit', async function (e) {
             e.preventDefault();
             const name = document.getElementById('student-name').value.trim();
             const sClass = document.getElementById('student-class').value;
@@ -54,7 +54,33 @@ function initStudentListeners() {
                 return;
             }
 
-            if (tokenInput !== subject.token.trim().toUpperCase()) {
+            // Jika terhubung ke Server MongoDB, verifikasi token langsung di server
+            if (isServerDbConnected) {
+                try {
+                    const res = await fetch('./api/verify-token', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ subjectId: subjId, token: tokenInput })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.ok) {
+                        playAlarmBeep(250, 180);
+                        errorText.textContent = (data && data.error) || 'Token Ujian salah! Minta token yang benar kepada pengawas/guru.';
+                        errorBox.classList.remove('hidden');
+                        return;
+                    }
+                    errorBox.classList.add('hidden');
+                    startSecureExam(name, sClass, nisn, data.subject);
+                    return;
+                } catch (err) {
+                    errorText.textContent = 'Gagal terhubung ke server ujian. Periksa koneksi internet Anda.';
+                    errorBox.classList.remove('hidden');
+                    return;
+                }
+            }
+
+            // Mode lokal / standalone HTML
+            if (tokenInput !== String(subject.token || '').trim().toUpperCase()) {
                 playAlarmBeep(250, 180);
                 errorText.textContent = 'Token Ujian salah! Minta token yang benar kepada pengawas/guru.';
                 errorBox.classList.remove('hidden');
@@ -357,13 +383,14 @@ function terminateAndLockExam(reasonCode) {
     document.getElementById('summary-subject').textContent = activeSession.subject.name;
     document.getElementById('summary-violations').textContent = `${activeSession.violations} / ${activeSession.maxViolations} kali`;
 
-    // Simpan ke Log Server Guru
+    // Simpan ke Log Server Guru (dan MongoDB jika terhubung)
     const now = new Date();
     const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
     addExamLog({
         time: timeStr,
         name: activeSession.studentName,
         sClass: activeSession.studentClass,
+        nisn: activeSession.studentNisn,
         subject: activeSession.subject.name,
         violations: `${activeSession.violations}/${activeSession.maxViolations}`,
         status: logStatus

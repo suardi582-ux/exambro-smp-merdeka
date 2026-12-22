@@ -1,0 +1,9 @@
+{
+  "name": "exambro-smp-merdeka",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Exambro SMP Kurikulum Merdeka - Secure Exam Browser with Vercel Serverless + MongoDB",
+  "dependencies": {
+    "mongodb": "^6.12.0"
+  }
+}

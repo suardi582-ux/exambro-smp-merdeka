@@ -1,0 +1,58 @@
+const { getDb, verifyTeacherRequest, handleApiError } = require('../lib/mongodb');
+
+module.exports = async function handler(req, res) {
+    try {
+        const db = await getDb();
+        const col = db.collection('exam_logs');
+
+        if (req.method === 'POST') {
+            const { time, name, sClass, nisn, subject, violations, status } = req.body || {};
+            if (!name || !sClass || !subject || !status) {
+                return res.status(400).json({ ok: false, error: 'Data log tidak lengkap.' });
+            }
+
+            const entry = {
+                time: String(time || ''),
+                name: String(name).slice(0, 120),
+                sClass: String(sClass).slice(0, 30),
+                nisn: String(nisn || '').slice(0, 40),
+                subject: String(subject).slice(0, 120),
+                violations: String(violations || '0/3').slice(0, 20),
+                status: String(status).slice(0, 60),
+                createdAt: new Date()
+            };
+
+            await col.insertOne(entry);
+            return res.status(201).json({ ok: true });
+        }
+
+        if (req.method === 'GET') {
+            const authorized = await verifyTeacherRequest(req, db);
+            if (!authorized) {
+                return res.status(401).json({ ok: false, error: 'PIN guru tidak valid.' });
+            }
+
+            const logs = await col
+                .find({}, { projection: { _id: 0 } })
+                .sort({ createdAt: -1 })
+                .limit(300)
+                .toArray();
+
+            return res.status(200).json({ ok: true, logs });
+        }
+
+        if (req.method === 'DELETE') {
+            const authorized = await verifyTeacherRequest(req, db);
+            if (!authorized) {
+                return res.status(401).json({ ok: false, error: 'PIN guru tidak valid.' });
+            }
+
+            await col.deleteMany({});
+            return res.status(200).json({ ok: true });
+        }
+
+        return res.status(405).json({ ok: false, error: 'Method not allowed' });
+    } catch (err) {
+        return handleApiError(res, err);
+    }
+};

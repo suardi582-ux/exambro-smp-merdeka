@@ -1,25 +1,105 @@
 // ==========================================
-// LOGIKA PORTAL GURU (SERVER)
+// LOGIKA PORTAL GURU (SERVER + MONGODB API)
 // ==========================================
+let activeTeacherPin = '';
+
 function getTeacherPin() {
     return localStorage.getItem('exambro_smp_teacher_pin') || '1234';
+}
+
+function updateServerModeBadge() {
+    const badge = document.getElementById('server-mode-badge');
+    if (!badge) return;
+    if (isServerDbConnected) {
+        badge.className = 'px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold';
+        badge.innerHTML = '<i class="fa-solid fa-database text-[10px] mr-1"></i> MongoDB Terhubung';
+    } else {
+        badge.className = 'px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold';
+        badge.innerHTML = '<i class="fa-solid fa-hard-drive text-[10px] mr-1"></i> Mode Lokal (Belum Terhubung MongoDB)';
+    }
+}
+
+async function fetchTeacherDataFromServer() {
+    if (!isServerDbConnected || !activeTeacherPin) return;
+    try {
+        const [subjRes, logsRes] = await Promise.all([
+            fetch('./api/teacher-subjects', {
+                headers: { 'x-teacher-pin': activeTeacherPin },
+                cache: 'no-store'
+            }),
+            fetch('./api/logs', {
+                headers: { 'x-teacher-pin': activeTeacherPin },
+                cache: 'no-store'
+            })
+        ]);
+
+        if (subjRes.ok) {
+            const subjData = await subjRes.json();
+            if (subjData.ok && Array.isArray(subjData.subjects)) {
+                subjectsData = subjData.subjects;
+                localStorage.setItem('exambro_smp_subjects', JSON.stringify(subjectsData));
+            }
+        }
+        if (logsRes.ok) {
+            const logsData = await logsRes.json();
+            if (logsData.ok && Array.isArray(logsData.logs)) {
+                examLogs = logsData.logs;
+                localStorage.setItem('exambro_smp_logs', JSON.stringify(examLogs));
+            }
+        }
+    } catch (e) {
+        console.warn('Gagal menyinkronkan data dari server:', e);
+    }
 }
 
 function initTeacherListeners() {
     const loginForm = document.getElementById('teacher-login-form');
     if (loginForm) {
-        loginForm.addEventListener('submit', function (e) {
+        loginForm.addEventListener('submit', async function (e) {
             e.preventDefault();
             const pin = document.getElementById('teacher-pin').value.trim();
             const err = document.getElementById('teacher-login-error');
 
+            if (isServerDbConnected) {
+                try {
+                    const res = await fetch('./api/teacher-auth', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: 'login', pin })
+                    });
+                    const data = await res.json();
+                    if (res.ok && data.ok) {
+                        activeTeacherPin = pin;
+                        err.classList.add('hidden');
+                        document.getElementById('teacher-login-box').classList.add('hidden');
+                        document.getElementById('teacher-dashboard').classList.remove('hidden');
+                        updateServerModeBadge();
+                        await fetchTeacherDataFromServer();
+                        renderTeacherSubjects();
+                        renderExamLogs();
+                        return;
+                    }
+                    err.textContent = (data && data.error) || 'PIN salah! Silakan periksa kembali PIN Anda.';
+                    err.classList.remove('hidden');
+                    return;
+                } catch (error) {
+                    err.textContent = 'Gagal menghubungi server.';
+                    err.classList.remove('hidden');
+                    return;
+                }
+            }
+
+            // Fallback Mode Lokal
             if (pin === getTeacherPin()) {
+                activeTeacherPin = pin;
                 err.classList.add('hidden');
                 document.getElementById('teacher-login-box').classList.add('hidden');
                 document.getElementById('teacher-dashboard').classList.remove('hidden');
+                updateServerModeBadge();
                 renderTeacherSubjects();
                 renderExamLogs();
             } else {
+                err.textContent = 'PIN salah! Silakan periksa kembali PIN Anda.';
                 err.classList.remove('hidden');
             }
         });
@@ -27,14 +107,14 @@ function initTeacherListeners() {
 
     const editForm = document.getElementById('edit-subject-form');
     if (editForm) {
-        editForm.addEventListener('submit', function (e) {
+        editForm.addEventListener('submit', async function (e) {
             e.preventDefault();
             const id = document.getElementById('edit-subject-id').value;
             const idx = subjectsData.findIndex((s) => s.id === id);
             if (idx === -1) return;
 
-            subjectsData[idx] = {
-                ...subjectsData[idx],
+            const updatedPayload = {
+                id,
                 title: document.getElementById('edit-exam-title').value.trim(),
                 gformUrl: document.getElementById('edit-gform-url').value.trim(),
                 token: document.getElementById('edit-token').value.trim().toUpperCase(),
@@ -43,6 +123,33 @@ function initTeacherListeners() {
                 active: document.getElementById('edit-is-active').checked
             };
 
+            if (isServerDbConnected) {
+                try {
+                    const res = await fetch('./api/teacher-subjects', {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'x-teacher-pin': activeTeacherPin
+                        },
+                        body: JSON.stringify(updatedPayload)
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.ok) {
+                        showTeacherToast((data && data.error) || 'Gagal menyimpan ke MongoDB.');
+                        return;
+                    }
+                    subjectsData = data.subjects;
+                    saveSubjectsConfig();
+                    closeModal('modal-edit-subject');
+                    showTeacherToast(`Pengaturan ${subjectsData[idx].name} tersimpan ke MongoDB!`);
+                    return;
+                } catch (err) {
+                    showTeacherToast('Koneksi server bermasalah saat menyimpan.');
+                    return;
+                }
+            }
+
+            subjectsData[idx] = { ...subjectsData[idx], ...updatedPayload };
             saveSubjectsConfig();
             closeModal('modal-edit-subject');
             showTeacherToast(`Pengaturan ${subjectsData[idx].name} berhasil disimpan!`);
@@ -51,24 +158,52 @@ function initTeacherListeners() {
 
     const changePinForm = document.getElementById('change-pin-form');
     if (changePinForm) {
-        changePinForm.addEventListener('submit', function (e) {
+        changePinForm.addEventListener('submit', async function (e) {
             e.preventDefault();
             const oldPin = document.getElementById('old-teacher-pin').value.trim();
             const newPin = document.getElementById('new-teacher-pin').value.trim();
             const errEl = document.getElementById('change-pin-error');
 
-            if (oldPin !== getTeacherPin()) {
-                errEl.textContent = 'PIN lama tidak sesuai!';
-                errEl.classList.remove('hidden');
-                return;
-            }
             if (newPin.length < 4) {
                 errEl.textContent = 'PIN baru minimal 4 karakter.';
                 errEl.classList.remove('hidden');
                 return;
             }
 
+            if (isServerDbConnected) {
+                try {
+                    const res = await fetch('./api/teacher-auth', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: 'change-pin', oldPin, newPin })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.ok) {
+                        errEl.textContent = (data && data.error) || 'PIN lama tidak sesuai!';
+                        errEl.classList.remove('hidden');
+                        return;
+                    }
+                    activeTeacherPin = newPin;
+                    errEl.classList.add('hidden');
+                    changePinForm.reset();
+                    closeModal('modal-change-pin');
+                    showTeacherToast('PIN Server Guru berhasil diperbarui di MongoDB!');
+                    return;
+                } catch (err) {
+                    errEl.textContent = 'Gagal menghubungi server.';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+            }
+
+            if (oldPin !== getTeacherPin()) {
+                errEl.textContent = 'PIN lama tidak sesuai!';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
             localStorage.setItem('exambro_smp_teacher_pin', newPin);
+            activeTeacherPin = newPin;
             errEl.classList.add('hidden');
             changePinForm.reset();
             closeModal('modal-change-pin');
@@ -78,12 +213,13 @@ function initTeacherListeners() {
 }
 
 function logoutTeacher() {
+    activeTeacherPin = '';
     document.getElementById('teacher-pin').value = '';
     document.getElementById('teacher-dashboard').classList.add('hidden');
     document.getElementById('teacher-login-box').classList.remove('hidden');
 }
 
-function switchTeacherTab(tabName) {
+async function switchTeacherTab(tabName) {
     ['subjects', 'logs', 'guide'].forEach((t) => {
         const btn = document.getElementById(`t-tab-${t}`);
         const panel = document.getElementById(`teacher-panel-${t}`);
@@ -96,6 +232,11 @@ function switchTeacherTab(tabName) {
             panel.classList.add('hidden');
         }
     });
+
+    if (tabName === 'logs' && isServerDbConnected) {
+        await fetchTeacherDataFromServer();
+        renderExamLogs();
+    }
 }
 
 function renderTeacherSubjects() {
@@ -124,7 +265,7 @@ function renderTeacherSubjects() {
                 <div class="mt-4 pt-3 border-t border-slate-100 space-y-2 text-xs">
                     <div class="flex items-center justify-between">
                         <span class="text-slate-500">Token Ujian:</span>
-                        <span class="font-mono font-extrabold px-2 py-0.5 bg-amber-100 text-amber-900 rounded">${escapeHtml(subj.token)}</span>
+                        <span class="font-mono font-extrabold px-2 py-0.5 bg-amber-100 text-amber-900 rounded">${escapeHtml(subj.token || '-')}</span>
                     </div>
                     <div class="flex items-center justify-between">
                         <span class="text-slate-500">Durasi & Batas:</span>
@@ -209,7 +350,23 @@ function renderExamLogs() {
     }).join('');
 }
 
-function clearExamLogs() {
+async function clearExamLogs() {
+    if (isServerDbConnected) {
+        try {
+            const res = await fetch('./api/logs', {
+                method: 'DELETE',
+                headers: { 'x-teacher-pin': activeTeacherPin }
+            });
+            if (!res.ok) {
+                showTeacherToast('Gagal menghapus log di MongoDB.');
+                return;
+            }
+        } catch (e) {
+            showTeacherToast('Koneksi server bermasalah saat menghapus log.');
+            return;
+        }
+    }
+
     examLogs = [];
     localStorage.removeItem('exambro_smp_logs');
     renderExamLogs();
@@ -256,7 +413,6 @@ async function downloadStudentApp() {
             'const IS_STUDENT_STANDALONE = true;'
         );
 
-        // Inline CSS dan JS agar file unduhan bisa dibuka mandiri (single-file)
         html = html.replace(
             '<link rel="stylesheet" href="./css/style.css">',
             `<style>\n${css}\n</style>`

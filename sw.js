@@ -34,8 +34,8 @@ self.addEventListener('fetch', (event) => {
     if (event.request.method !== 'GET') return;
     const url = new URL(event.request.url);
 
-    // Jangan cache request eksternal seperti Google Forms
-    if (url.origin !== self.location.origin) {
+    // Jangan cache request eksternal atau API backend
+    if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) {
         return;
     }
 

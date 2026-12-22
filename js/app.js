@@ -22,8 +22,8 @@ function registerServiceWorker() {
     }
 }
 
-function initApp() {
-    loadSubjectsConfig();
+async function initApp() {
+    await loadSubjectsConfig();
     loadExamLogs();
 
     if (typeof initStudentListeners === 'function') {

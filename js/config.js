@@ -109,6 +109,7 @@ const SAMPLE_QUESTIONS = [
 // State Aplikasi
 let subjectsData = [];
 let examLogs = [];
+let isServerDbConnected = false;
 let activeSession = {
     isRunning: false,
     studentName: '',
@@ -167,7 +168,7 @@ async function copyTextToClipboard(text) {
 // ==========================================
 // MANAJEMEN DATA & URL HASH SYNC
 // ==========================================
-function loadSubjectsConfig() {
+async function loadSubjectsConfig() {
     // 1. Cek apakah ada konfigurasi di URL Hash (#cfg=...)
     try {
         const hash = window.location.hash;
@@ -190,7 +191,24 @@ function loadSubjectsConfig() {
         return;
     }
 
-    // 3. Cek localStorage
+    // 3. Jika berjalan di HTTP/HTTPS (bukan file:// standalone), coba ambil dari Server API (MongoDB)
+    if (!IS_STUDENT_STANDALONE && window.location.protocol.startsWith('http')) {
+        try {
+            const res = await fetch('./api/subjects', { cache: 'no-store' });
+            if (res.ok) {
+                const data = await res.json();
+                if (data && data.ok && Array.isArray(data.subjects)) {
+                    subjectsData = data.subjects;
+                    isServerDbConnected = true;
+                    return;
+                }
+            }
+        } catch (e) {
+            console.warn('Server API tidak tersedia, beralih ke mode lokal.');
+        }
+    }
+
+    // 4. Cek localStorage
     const saved = localStorage.getItem('exambro_smp_subjects');
     if (saved) {
         try {
@@ -202,7 +220,7 @@ function loadSubjectsConfig() {
         } catch (e) {}
     }
 
-    // 4. Gunakan default
+    // 5. Gunakan default
     subjectsData = JSON.parse(JSON.stringify(DEFAULT_SUBJECTS));
     saveSubjectsConfig();
 }
@@ -224,8 +242,18 @@ function loadExamLogs() {
     }
 }
 
-function addExamLog(entry) {
+async function addExamLog(entry) {
     examLogs.unshift(entry);
     localStorage.setItem('exambro_smp_logs', JSON.stringify(examLogs));
     if (typeof renderExamLogs === 'function') renderExamLogs();
+
+    if (isServerDbConnected && window.location.protocol.startsWith('http')) {
+        try {
+            await fetch('./api/logs', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(entry)
+            });
+        } catch (e) {}
+    }
 }
