@@ -481,10 +481,53 @@ function terminateAndLockExam(reasonCode) {
     }
 }
 
-function exitLockedScreen() {
+async function clearStudentExamCacheAndRefresh() {
+    try {
+        localStorage.removeItem('exambro_smp_subjects');
+        localStorage.removeItem('exambro_smp_logs');
+        sessionStorage.clear();
+    } catch (e) {}
+
+    if ('caches' in window) {
+        try {
+            const keys = await caches.keys();
+            await Promise.all(keys.map((key) => caches.delete(key)));
+        } catch (e) {}
+    }
+
+    // Reset lembar soal, editor rumus, dan input ujian sebelumnya
+    const builtinList = document.getElementById('builtin-questions-list');
+    if (builtinList) builtinList.innerHTML = '';
+
+    const formulaInput = document.getElementById('formula-textarea');
+    if (formulaInput) formulaInput.value = '';
+    if (typeof updateFormulaPreview === 'function') updateFormulaPreview();
+
+    const subjSelect = document.getElementById('student-subject');
+    if (subjSelect) subjSelect.value = '';
+
+    const tokenInput = document.getElementById('student-token');
+    if (tokenInput) tokenInput.value = '';
+
+    const hint = document.getElementById('subject-status-hint');
+    if (hint) {
+        hint.innerHTML = '<i class="fa-solid fa-circle-info text-indigo-500"></i> <span>Pilih mata pelajaran yang sedang diujikan hari ini.</span>';
+    }
+
+    const errBox = document.getElementById('student-login-error');
+    if (errBox) errBox.classList.add('hidden');
+
+    // Muat ulang daftar mapel terbaru dari server MongoDB
+    if (typeof loadSubjectsConfig === 'function') {
+        await loadSubjectsConfig();
+        renderStudentSubjectOptions();
+    }
+}
+
+async function exitLockedScreen() {
     document.getElementById('exam-locked-screen').classList.add('hidden');
     document.getElementById('student-exam-room').classList.add('hidden');
-    document.getElementById('student-token').value = '';
+    await clearStudentExamCacheAndRefresh();
 }
 
 // ==========================================
