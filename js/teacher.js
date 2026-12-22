@@ -350,6 +350,73 @@ function renderExamLogs() {
     }).join('');
 }
 
+async function refreshExamLogs() {
+    if (isServerDbConnected) {
+        await fetchTeacherDataFromServer();
+    } else {
+        loadExamLogs();
+    }
+    renderExamLogs();
+    showTeacherToast('Data log pengumpulan berhasil diperbarui.');
+}
+
+function exportExamLogsToExcel() {
+    if (!examLogs || examLogs.length === 0) {
+        showTeacherToast('Belum ada data hasil pengumpulan untuk diunduh.');
+        return;
+    }
+
+    const today = new Date().toISOString().slice(0, 10);
+    const rows = examLogs.map((log, idx) => ({
+        'No': idx + 1,
+        'Waktu': log.time || '-',
+        'Nama Siswa': log.name || '-',
+        'Kelas': log.sClass || '-',
+        'No. Absen / NISN': log.nisn || '-',
+        'Mata Pelajaran': log.subject || '-',
+        'Pelanggaran': log.violations || '0/3',
+        'Status Akhir': log.status || '-'
+    }));
+
+    if (typeof XLSX !== 'undefined') {
+        const ws = XLSX.utils.json_to_sheet(rows);
+        ws['!cols'] = [
+            { wch: 5 },
+            { wch: 14 },
+            { wch: 26 },
+            { wch: 10 },
+            { wch: 18 },
+            { wch: 28 },
+            { wch: 14 },
+            { wch: 26 }
+        ];
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Hasil Pengumpulan');
+        XLSX.writeFile(wb, `Rekap-Ujian-Exambro-SMP-${today}.xlsx`);
+        showTeacherToast('File Excel (.xlsx) hasil pengumpulan berhasil diunduh!');
+        return;
+    }
+
+    // Fallback ke CSV (UTF-8 BOM) jika library SheetJS tidak termuat
+    const headers = Object.keys(rows[0]);
+    const csvLines = [
+        headers.join(','),
+        ...rows.map((row) =>
+            headers.map((h) => `"${String(row[h]).replace(/"/g, '""')}"`).join(',')
+        )
+    ];
+    const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Rekap-Ujian-Exambro-SMP-${today}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showTeacherToast('File CSV hasil pengumpulan berhasil diunduh!');
+}
+
 async function clearExamLogs() {
     if (isServerDbConnected) {
         try {

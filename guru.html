@@ -150,9 +150,17 @@
                             <h3 class="font-bold text-slate-900 text-base">Pemantauan Aktivitas & Pelanggaran Siswa</h3>
                             <p class="text-xs text-slate-500">Mencatat riwayat siswa yang menyelesaikan ujian atau terhenti otomatis karena pelanggaran.</p>
                         </div>
-                        <button onclick="clearExamLogs()" class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 font-semibold rounded-lg text-xs border border-red-200 transition">
-                            <i class="fa-solid fa-trash-can mr-1"></i> Bersihkan Log
-                        </button>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button onclick="refreshExamLogs()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-xs border border-slate-200 transition">
+                                <i class="fa-solid fa-rotate-right mr-1"></i> Muat Ulang
+                            </button>
+                            <button onclick="exportExamLogsToExcel()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg text-xs shadow-sm transition">
+                                <i class="fa-solid fa-file-excel mr-1"></i> Download Excel (.xlsx)
+                            </button>
+                            <button onclick="clearExamLogs()" class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 font-semibold rounded-lg text-xs border border-red-200 transition">
+                                <i class="fa-solid fa-trash-can mr-1"></i> Bersihkan Log
+                            </button>
+                        </div>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse">
@@ -303,11 +311,13 @@
         </div>
     </div>
 
+    <!-- SheetJS untuk Ekspor Excel (.xlsx) -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
     <!-- ========================================== -->
     <!-- JAVASCRIPT KHUSUS PORTAL GURU              -->
     <!-- ========================================== -->
-    <script src="./js/config.js?v=3"></script>
-    <script src="./js/teacher.js?v=3"></script>
-    <script src="./js/app.js?v=3"></script>
+    <script src="./js/config.js?v=4"></script>
+    <script src="./js/teacher.js?v=4"></script>
+    <script src="./js/app.js?v=4"></script>
 </body>
 </html>
