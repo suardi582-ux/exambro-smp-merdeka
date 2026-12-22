@@ -1,11 +1,10 @@
-const CACHE_NAME = 'exambro-smp-merdeka-v1';
+const CACHE_NAME = 'exambro-smp-merdeka-v2';
 const APP_SHELL = [
     './',
     './index.html',
     './css/style.css',
     './js/config.js',
     './js/student.js',
-    './js/teacher.js',
     './js/app.js',
     './manifest.json',
     './assets/icon.svg'

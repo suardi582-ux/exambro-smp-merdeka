@@ -48,6 +48,33 @@ function initTeacherListeners() {
             showTeacherToast(`Pengaturan ${subjectsData[idx].name} berhasil disimpan!`);
         });
     }
+
+    const changePinForm = document.getElementById('change-pin-form');
+    if (changePinForm) {
+        changePinForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const oldPin = document.getElementById('old-teacher-pin').value.trim();
+            const newPin = document.getElementById('new-teacher-pin').value.trim();
+            const errEl = document.getElementById('change-pin-error');
+
+            if (oldPin !== getTeacherPin()) {
+                errEl.textContent = 'PIN lama tidak sesuai!';
+                errEl.classList.remove('hidden');
+                return;
+            }
+            if (newPin.length < 4) {
+                errEl.textContent = 'PIN baru minimal 4 karakter.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            localStorage.setItem('exambro_smp_teacher_pin', newPin);
+            errEl.classList.add('hidden');
+            changePinForm.reset();
+            closeModal('modal-change-pin');
+            showTeacherToast('PIN Server Guru berhasil diperbarui!');
+        });
+    }
 }
 
 function logoutTeacher() {
@@ -235,7 +262,7 @@ async function downloadStudentApp() {
             `<style>\n${css}\n</style>`
         );
         html = html.replace(
-            /<script src="\.\/js\/config\.js"><\/script>\s*<script src="\.\/js\/student\.js"><\/script>\s*<script src="\.\/js\/teacher\.js"><\/script>\s*<script src="\.\/js\/app\.js"><\/script>/,
+            /<script src="\.\/js\/config\.js"><\/script>\s*<script src="\.\/js\/student\.js"><\/script>\s*<script src="\.\/js\/app\.js"><\/script>/,
             `<script>\n${cfgJs}\n\n${studentJs}\n\n${appJs}\n</script>`
         );
 
@@ -258,11 +285,11 @@ async function downloadStudentApp() {
 async function copyShareableStudentLink() {
     try {
         const encoded = encodeConfigBase64(subjectsData);
-        const baseUrl = window.location.href.split('#')[0];
-        const shareUrl = `${baseUrl}#cfg=${encoded}`;
+        const studentBaseUrl = new URL('./', window.location.href).href.split('#')[0];
+        const shareUrl = `${studentBaseUrl}#cfg=${encoded}`;
 
         await copyTextToClipboard(shareUrl);
-        showTeacherToast('Link Ujian Siswa (termasuk pengaturan soal & token) berhasil disalin ke clipboard!');
+        showTeacherToast('Link Ujian Siswa (tanpa akses Portal Guru) berhasil disalin ke clipboard!');
     } catch (e) {
         showTeacherToast('Gagal membuat tautan konfigurasi.');
     }

@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Exambro SMP - Portal Guru & Server</title>
+    <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="./css/style.css">
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- ========================================== -->
+    <!-- NAVBAR KHUSUS PORTAL GURU                  -->
+    <!-- ========================================== -->
+    <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md">
+                    <i class="fa-solid fa-server text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-white text-base sm:text-lg leading-tight">PORTAL GURU EXAMBRO</h1>
+                    <p class="text-[11px] font-medium text-indigo-300 tracking-wide uppercase">Kurikulum Merdeka • Server & Manajemen Soal</p>
+                </div>
+            </div>
+
+            <a href="./" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-2 transition border border-slate-700">
+                <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                <span class="hidden sm:inline">Buka Portal Siswa</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- ========================================== -->
+    <!-- KONTEN UTAMA: PORTAL GURU                  -->
+    <!-- ========================================== -->
+    <main class="flex-1 flex flex-col">
+        <section id="portal-teacher" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+            <!-- LOGIN PORTAL GURU -->
+            <div id="teacher-login-box" class="max-w-md mx-auto bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden my-6">
+                <div class="bg-slate-900 p-6 text-white">
+                    <div class="w-12 h-12 rounded-xl bg-indigo-600 flex items-center justify-center mb-3">
+                        <i class="fa-solid fa-server text-xl"></i>
+                    </div>
+                    <h2 class="text-xl font-bold">Server Portal Guru SMP</h2>
+                    <p class="text-slate-400 text-xs mt-1">Kelola tautan Google Form semua mapel Kurikulum Merdeka, Token Ujian, dan Paket Aplikasi Siswa.</p>
+                </div>
+                <form id="teacher-login-form" class="p-6 space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">PIN / Password Server Guru</label>
+                        <input type="password" id="teacher-pin" required placeholder="Masukkan PIN Guru"
+                            class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold tracking-widest focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <p class="text-[11px] text-slate-500 mt-1.5">PIN bawaan awal: <code class="bg-slate-100 px-1.5 py-0.5 rounded font-bold text-indigo-600">1234</code> (dapat diubah setelah masuk).</p>
+                    </div>
+                    <div id="teacher-login-error" class="hidden text-xs font-semibold text-red-600 bg-red-50 p-2.5 rounded-lg border border-red-200">
+                        PIN salah! Silakan periksa kembali PIN Anda.
+                    </div>
+                    <button type="submit" class="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-sm transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-right-to-bracket"></i>
+                        <span>Masuk Server Guru</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- DASHBOARD SERVER GURU -->
+            <div id="teacher-dashboard" class="hidden space-y-6">
+
+                <!-- Header Dashboard & Aksi Distribusi ke Siswa -->
+                <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">
+                                <i class="fa-solid fa-circle text-[8px] mr-1 animate-pulse"></i> Server Aktif
+                            </span>
+                            <span class="text-xs text-slate-500 font-medium">Kurikulum Merdeka SMP (Fase D)</span>
+                        </div>
+                        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">Manajemen Soal & Exambro Siswa</h2>
+                        <p class="text-xs sm:text-sm text-slate-600 mt-0.5">Tautkan Google Form per mata pelajaran. Siswa hanya bisa membuka soal jika memiliki Token yang Anda buat.</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <!-- Tombol Unduh File Exambro Siswa (Standalone HTML) -->
+                        <button onclick="downloadStudentApp()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs sm:text-sm shadow-md shadow-indigo-200 transition flex items-center gap-2">
+                            <i class="fa-solid fa-download"></i>
+                            <span>Unduh Exambro Siswa (.HTML)</span>
+                        </button>
+
+                        <!-- Tombol Salin Link Konfigurasi -->
+                        <button onclick="copyShareableStudentLink()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs sm:text-sm shadow-md shadow-emerald-200 transition flex items-center gap-2">
+                            <i class="fa-solid fa-link"></i>
+                            <span>Salin Link Ujian Siswa</span>
+                        </button>
+
+                        <!-- Tombol Ganti PIN Guru -->
+                        <button onclick="openModal('modal-change-pin')" title="Ubah PIN Guru" class="px-3.5 py-2.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-semibold rounded-xl text-xs sm:text-sm transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-key"></i>
+                            <span class="hidden sm:inline">Ganti PIN</span>
+                        </button>
+
+                        <!-- Logout Guru -->
+                        <button onclick="logoutTeacher()" title="Keluar Portal Guru" class="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-xs sm:text-sm transition">
+                            <i class="fa-solid fa-power-off"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Alert Notifikasi Guru -->
+                <div id="teacher-toast" class="hidden bg-emerald-600 text-white px-4 py-3 rounded-xl text-xs sm:text-sm font-semibold shadow-lg flex items-center justify-between">
+                    <span id="teacher-toast-text">Perubahan berhasil disimpan!</span>
+                    <button onclick="document.getElementById('teacher-toast').classList.add('hidden')" class="text-white/80 hover:text-white">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <!-- Sub-Tab Navigasi Dashboard Guru -->
+                <div class="flex items-center gap-2 border-b border-slate-200 pb-1 overflow-x-auto">
+                    <button onclick="switchTeacherTab('subjects')" id="t-tab-subjects" class="px-4 py-2 rounded-t-xl text-xs sm:text-sm font-bold bg-white text-indigo-600 border border-b-0 border-slate-200 flex items-center gap-2 shrink-0">
+                        <i class="fa-solid fa-list-check"></i>
+                        <span>Daftar Mapel Kurikulum Merdeka (12)</span>
+                    </button>
+                    <button onclick="switchTeacherTab('logs')" id="t-tab-logs" class="px-4 py-2 rounded-t-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 flex items-center gap-2 shrink-0">
+                        <i class="fa-solid fa-shield-virus"></i>
+                        <span>Log Pelanggaran & Pengumpulan</span>
+                        <span id="log-count-badge" class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-[11px]">0</span>
+                    </button>
+                    <button onclick="switchTeacherTab('guide')" id="t-tab-guide" class="px-4 py-2 rounded-t-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 flex items-center gap-2 shrink-0">
+                        <i class="fa-brands fa-android"></i>
+                        <span>Cara Jadi APK & Distribusi HP</span>
+                    </button>
+                </div>
+
+                <!-- TAB 1: DAFTAR MATA PELAJARAN KURIKULUM MERDEKA -->
+                <div id="teacher-panel-subjects" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                    <!-- Kartu Mapel dirender oleh JS -->
+                </div>
+
+                <!-- TAB 2: LOG PELANGGARAN & STATUS SISWA -->
+                <div id="teacher-panel-logs" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-bold text-slate-900 text-base">Pemantauan Aktivitas & Pelanggaran Siswa</h3>
+                            <p class="text-xs text-slate-500">Mencatat riwayat siswa yang menyelesaikan ujian atau terhenti otomatis karena pelanggaran.</p>
+                        </div>
+                        <button onclick="clearExamLogs()" class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 font-semibold rounded-lg text-xs border border-red-200 transition">
+                            <i class="fa-solid fa-trash-can mr-1"></i> Bersihkan Log
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                                    <th class="py-3 px-4">Waktu</th>
+                                    <th class="py-3 px-4">Nama Siswa</th>
+                                    <th class="py-3 px-4">Kelas</th>
+                                    <th class="py-3 px-4">Mata Pelajaran</th>
+                                    <th class="py-3 px-4">Pelanggaran</th>
+                                    <th class="py-3 px-4">Status Akhir</th>
+                                </tr>
+                            </thead>
+                            <tbody id="exam-logs-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm">
+                                <!-- Diisi via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB 3: PANDUAN WEB KE APK & DISTRIBUSI HP -->
+                <div id="teacher-panel-guide" class="hidden bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-5">
+                    <h3 class="text-lg font-extrabold text-slate-900">Panduan Distribusi Exambro ke Semua HP (Android & iOS) / APK</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="p-4 rounded-xl bg-indigo-50 border border-indigo-100 space-y-2">
+                            <div class="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold">1</div>
+                            <h4 class="font-bold text-slate-900 text-sm">Tautkan Link Google Form</h4>
+                            <p class="text-xs text-slate-600 leading-relaxed">Klik tombol <strong>Atur Soal & Token</strong> pada mata pelajaran yang diujikan. Tempelkan link Google Form Anda, atur durasi menit, batas pelanggaran, dan buat Token rahasia.</p>
+                        </div>
+                        <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-100 space-y-2">
+                            <div class="w-9 h-9 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold">2</div>
+                            <h4 class="font-bold text-slate-900 text-sm">Salin Link / Unduh Paket Siswa</h4>
+                            <p class="text-xs text-slate-600 leading-relaxed">Klik <strong>Salin Link Ujian Siswa</strong> atau <strong>Unduh Exambro Siswa (.HTML)</strong>. Siswa hanya menerima halaman ujian tanpa akses ke Portal Guru.</p>
+                        </div>
+                        <div class="p-4 rounded-xl bg-amber-50 border border-amber-100 space-y-2">
+                            <div class="w-9 h-9 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center font-bold">3</div>
+                            <h4 class="font-bold text-slate-900 text-sm">Buka di HP atau Bungkus APK</h4>
+                            <p class="text-xs text-slate-600 leading-relaxed">Bagikan link/file ke Grup WA Kelas, atau bungkus halaman utama siswa menjadi file <strong>.APK</strong> menggunakan <em>PWABuilder</em> / <em>Capacitor</em>.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- MODAL EDIT PENGATURAN MAPEL (PORTAL GURU)  -->
+    <!-- ========================================== -->
+    <div id="modal-edit-subject" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200">
+            <div class="p-5 bg-slate-900 text-white flex items-center justify-between">
+                <div>
+                    <span class="text-[11px] font-bold text-indigo-400 uppercase tracking-wider">Konfigurasi Ujian Mapel</span>
+                    <h3 id="edit-modal-subject-name" class="text-lg font-bold">Matematika</h3>
+                </div>
+                <button onclick="closeModal('modal-edit-subject')" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="edit-subject-form" class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+                <input type="hidden" id="edit-subject-id">
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Judul Paket Ujian</label>
+                    <input type="text" id="edit-exam-title" required placeholder="Contoh: Sumatif Akhir Semester Ganjil"
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Tautan (Link) Google Form Soal</label>
+                    <input type="url" id="edit-gform-url" placeholder="https://docs.google.com/forms/d/e/.../viewform"
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <p class="text-[11px] text-slate-500 mt-1">
+                        <i class="fa-solid fa-circle-info text-indigo-500"></i> Kosongkan jika ingin menggunakan mode simulasi soal bawaan. Pastikan pengaturan Google Form tidak membatasi akses login jika siswa memakai HP tanpa akun belajar.id.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Token Ujian <span class="text-red-500">*</span></label>
+                        <input type="text" id="edit-token" required placeholder="MTK7"
+                            class="w-full px-3.5 py-2.5 bg-amber-50 border border-amber-300 rounded-xl text-sm font-extrabold uppercase tracking-wider text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Durasi (Menit)</label>
+                        <input type="number" id="edit-duration" min="5" max="240" required value="60"
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Maks. Pelanggaran</label>
+                        <input type="number" id="edit-max-violations" min="1" max="10" required value="3"
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200">
+                    <div>
+                        <p class="text-xs font-bold text-slate-800">Status Ujian Aktif</p>
+                        <p class="text-[11px] text-slate-500">Jika nonaktif, siswa tidak bisa memulai ujian mapel ini.</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="edit-is-active" class="sr-only peer" checked>
+                        <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+                    </label>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-edit-subject')" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs shadow transition">
+                        Simpan Konfigurasi
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL GANTI PIN GURU                       -->
+    <!-- ========================================== -->
+    <div id="modal-change-pin" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full overflow-hidden shadow-2xl border border-slate-200">
+            <div class="p-4 bg-slate-900 text-white flex items-center justify-between">
+                <h3 class="text-base font-bold">Ubah PIN Server Guru</h3>
+                <button onclick="closeModal('modal-change-pin')" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="change-pin-form" class="p-5 space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">PIN Lama</label>
+                    <input type="password" id="old-teacher-pin" required placeholder="Masukkan PIN saat ini"
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold tracking-widest focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase mb-1">PIN Baru (Min. 4 karakter)</label>
+                    <input type="password" id="new-teacher-pin" required minlength="4" placeholder="Masukkan PIN baru"
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold tracking-widest focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+                <div id="change-pin-error" class="hidden text-xs font-semibold text-red-600 bg-red-50 p-2.5 rounded-lg border border-red-200"></div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-change-pin')" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs">Batal</button>
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs">Simpan PIN</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- JAVASCRIPT KHUSUS PORTAL GURU              -->
+    <!-- ========================================== -->
+    <script src="./js/config.js"></script>
+    <script src="./js/teacher.js"></script>
+    <script src="./js/app.js"></script>
+</body>
+</html>

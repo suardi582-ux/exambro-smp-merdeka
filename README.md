@@ -15,15 +15,17 @@ Aplikasi web **Secure Exam Browser (Exambro)** untuk jenjang SMP (Fase D - Kurik
 - **Log Pelanggaran & Pengumpulan:** Memantau riwayat penyelesaian dan pelanggaran siswa.
 - **Ekspor Paket Siswa:** Unduh satu file `.html` mandiri (`Exambro-Siswa-SMP-Merdeka.html`) atau salin tautan konfigurasi (`#cfg=...`).
 
-## Struktur Folder
-- `index.html` — Halaman utama aplikasi
+## Struktur Folder & Akses Terpisah
+- `index.html` (`/` — **Khusus Portal Siswa**): Halaman ujian terkunci token, tanpa tombol atau skrip Portal Guru.
+- `guru.html` (`/guru` — **Khusus Portal Guru**): Server manajemen soal, token, log pelanggaran, ganti PIN, dan ekspor link/file siswa.
 - `css/style.css` — Gaya kustom
 - `js/config.js` — Konfigurasi 12 mapel, simbol, dan manajemen penyimpanan
 - `js/student.js` — Logika ruang ujian siswa & anti-kecurangan
 - `js/teacher.js` — Logika dashboard guru & ekspor paket siswa
 - `js/app.js` — Inisialisasi aplikasi & Service Worker
-- `manifest.json` & `sw.js` — Dukungan PWA (*Add to Home Screen*)
+- `manifest.json` & `sw.js` — Dukungan PWA (*Add to Home Screen* khusus Portal Siswa)
 - `capacitor.config.json` — Konfigurasi dasar untuk build APK via Capacitor
+- `vercel.json` — Konfigurasi hosting & header PWA di Vercel
 
 ## Deploy ke GitHub Pages
 1. Unggah seluruh file ke repositori GitHub.
