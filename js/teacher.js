@@ -323,7 +323,7 @@ function renderExamLogs() {
     if (examLogs.length === 0) {
         tbody.innerHTML = `
             <tr>
-                <td colspan="6" class="py-8 text-center text-slate-400 text-xs">
+                <td colspan="7" class="py-8 text-center text-slate-400 text-xs">
                     Belum ada data sesi ujian siswa yang tercatat.
                 </td>
             </tr>
@@ -331,8 +331,9 @@ function renderExamLogs() {
         return;
     }
 
-    tbody.innerHTML = examLogs.map((log) => {
+    tbody.innerHTML = examLogs.map((log, idx) => {
         const isDanger = log.status.includes('Auto-Stop');
+        const logId = log.id || `idx_${idx}`;
         return `
         <tr class="hover:bg-slate-50">
             <td class="py-3 px-4 font-mono text-xs text-slate-500">${escapeHtml(log.time)}</td>
@@ -341,6 +342,14 @@ function renderExamLogs() {
             <td class="py-3 px-4 text-slate-700">${escapeHtml(log.subject)}</td>
             <td class="py-3 px-4 font-bold ${isDanger ? 'text-red-600' : 'text-slate-700'}">${escapeHtml(log.violations)}</td>
             <td class="py-3 px-4">
+                <div class="flex items-center gap-1.5">
+                    <span class="font-bold text-indigo-700">${escapeHtml(log.score || '-')}</span>
+                    <button onclick="editLogScore('${escapeHtml(logId)}', ${idx})" title="Input / Ubah Nilai" class="p-1 rounded bg-slate-100 hover:bg-indigo-100 text-slate-500 hover:text-indigo-700 text-[11px] transition">
+                        <i class="fa-solid fa-pen"></i>
+                    </button>
+                </div>
+            </td>
+            <td class="py-3 px-4">
                 <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${isDanger ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}">
                     ${escapeHtml(log.status)}
                 </span>
@@ -348,6 +357,37 @@ function renderExamLogs() {
         </tr>
         `;
     }).join('');
+}
+
+async function editLogScore(logId, idx) {
+    const target = examLogs[idx];
+    if (!target) return;
+    const current = target.score && target.score !== '-' ? target.score : '';
+    const input = prompt(`Masukkan hasil / nilai ujian untuk ${target.name} (${target.subject}):`, current);
+    if (input === null) return;
+
+    const newScore = input.trim() || '-';
+    target.score = newScore;
+    localStorage.setItem('exambro_smp_logs', JSON.stringify(examLogs));
+    renderExamLogs();
+
+    if (isServerDbConnected && target.id) {
+        try {
+            const res = await fetch('./api/logs', {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-teacher-pin': activeTeacherPin
+                },
+                body: JSON.stringify({ id: target.id, score: newScore })
+            });
+            if (res.ok) {
+                showTeacherToast(`Nilai ${target.name} berhasil disimpan ke MongoDB!`);
+                return;
+            }
+        } catch (e) {}
+    }
+    showTeacherToast(`Nilai ${target.name} berhasil diperbarui!`);
 }
 
 async function refreshExamLogs() {
@@ -375,6 +415,7 @@ function exportExamLogsToExcel() {
         'No. Absen / NISN': log.nisn || '-',
         'Mata Pelajaran': log.subject || '-',
         'Pelanggaran': log.violations || '0/3',
+        'Hasil / Nilai Ujian': log.score || '-',
         'Status Akhir': log.status || '-'
     }));
 
@@ -388,6 +429,7 @@ function exportExamLogsToExcel() {
             { wch: 18 },
             { wch: 28 },
             { wch: 14 },
+            { wch: 24 },
             { wch: 26 }
         ];
         const wb = XLSX.utils.book_new();

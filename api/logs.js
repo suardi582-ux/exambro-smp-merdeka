@@ -6,12 +6,13 @@ module.exports = async function handler(req, res) {
         const col = db.collection('exam_logs');
 
         if (req.method === 'POST') {
-            const { time, name, sClass, nisn, subject, violations, status } = req.body || {};
+            const { id, time, name, sClass, nisn, subject, violations, status, score } = req.body || {};
             if (!name || !sClass || !subject || !status) {
                 return res.status(400).json({ ok: false, error: 'Data log tidak lengkap.' });
             }
 
             const entry = {
+                id: String(id || `log_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`).slice(0, 60),
                 time: String(time || ''),
                 name: String(name).slice(0, 120),
                 sClass: String(sClass).slice(0, 30),
@@ -19,6 +20,7 @@ module.exports = async function handler(req, res) {
                 subject: String(subject).slice(0, 120),
                 violations: String(violations || '0/3').slice(0, 20),
                 status: String(status).slice(0, 60),
+                score: String(score || '-').slice(0, 60),
                 createdAt: new Date()
             };
 
@@ -39,6 +41,24 @@ module.exports = async function handler(req, res) {
                 .toArray();
 
             return res.status(200).json({ ok: true, logs });
+        }
+
+        if (req.method === 'PUT') {
+            const authorized = await verifyTeacherRequest(req, db);
+            if (!authorized) {
+                return res.status(401).json({ ok: false, error: 'PIN guru tidak valid.' });
+            }
+
+            const { id, score } = req.body || {};
+            if (!id) {
+                return res.status(400).json({ ok: false, error: 'ID log wajib diisi.' });
+            }
+
+            await col.updateOne(
+                { id: String(id) },
+                { $set: { score: String(score || '-').slice(0, 60), updatedAt: new Date() } }
+            );
+            return res.status(200).json({ ok: true });
         }
 
         if (req.method === 'DELETE') {

@@ -163,6 +163,19 @@ function startSecureExam(name, sClass, nisn, subject) {
     }, 1000);
 }
 
+function calculateBuiltinExamScore() {
+    let correct = 0;
+    const total = SAMPLE_QUESTIONS.length;
+    SAMPLE_QUESTIONS.forEach((item, idx) => {
+        const checked = document.querySelector(`input[name="sample_q_${idx}"]:checked`);
+        if (checked && parseInt(checked.value, 10) === item.answer) {
+            correct++;
+        }
+    });
+    const percent = total > 0 ? Math.round((correct / total) * 100) : 0;
+    return `${percent} (${correct}/${total} benar)`;
+}
+
 function renderBuiltinQuestions() {
     const list = document.getElementById('builtin-questions-list');
     list.innerHTML = SAMPLE_QUESTIONS.map((item, idx) => `
@@ -171,7 +184,7 @@ function renderBuiltinQuestions() {
             <div class="space-y-2">
                 ${item.options.map((opt, oIdx) => `
                     <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:bg-indigo-50/50 cursor-pointer transition">
-                        <input type="radio" name="sample_q_${idx}" class="w-4 h-4 text-indigo-600">
+                        <input type="radio" name="sample_q_${idx}" value="${oIdx}" class="w-4 h-4 text-indigo-600">
                         <span class="text-xs sm:text-sm font-medium text-slate-700">${String.fromCharCode(65 + oIdx)}. ${escapeHtml(opt)}</span>
                     </label>
                 `).join('')}
@@ -377,23 +390,31 @@ function terminateAndLockExam(reasonCode) {
         logStatus = 'Selesai Normal';
     }
 
+    // Hitung hasil/nilai ujian
+    const hasGform = activeSession.subject.gformUrl && activeSession.subject.gformUrl.trim() !== '';
+    const examScore = hasGform ? 'Tersubmit di Google Form' : calculateBuiltinExamScore();
+
     // Isi Ringkasan Siswa
     document.getElementById('summary-name').textContent = activeSession.studentName;
     document.getElementById('summary-class').textContent = activeSession.studentClass;
     document.getElementById('summary-subject').textContent = activeSession.subject.name;
     document.getElementById('summary-violations').textContent = `${activeSession.violations} / ${activeSession.maxViolations} kali`;
+    const summaryScoreEl = document.getElementById('summary-score');
+    if (summaryScoreEl) summaryScoreEl.textContent = examScore;
 
     // Simpan ke Log Server Guru (dan MongoDB jika terhubung)
     const now = new Date();
     const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
     addExamLog({
+        id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
         time: timeStr,
         name: activeSession.studentName,
         sClass: activeSession.studentClass,
         nisn: activeSession.studentNisn,
         subject: activeSession.subject.name,
         violations: `${activeSession.violations}/${activeSession.maxViolations}`,
-        status: logStatus
+        status: logStatus,
+        score: examScore
     });
 
     lockedScreen.classList.remove('hidden');

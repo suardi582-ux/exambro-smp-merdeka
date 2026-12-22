@@ -94,15 +94,18 @@ const SYMBOL_SETS = {
 const SAMPLE_QUESTIONS = [
     {
         q: '1. Perhatikan persamaan kuadrat berikut: x² - 5x + 6 = 0. Tentukan akar-akar penyelesaiannya!',
-        options: ['x = 2 atau x = 3', 'x = -2 atau x = -3', 'x = 1 atau x = 6', 'x = -1 atau x = 6']
+        options: ['x = 2 atau x = 3', 'x = -2 atau x = -3', 'x = 1 atau x = 6', 'x = -1 atau x = 6'],
+        answer: 0
     },
     {
         q: '2. Sebuah lingkaran memiliki jari-jari r = 14 cm (gunakan π = 22/7). Berapakah luas lingkaran tersebut? (Gunakan panel Rumus & Coretan untuk menghitung)',
-        options: ['616 cm²', '308 cm²', '154 cm²', '88 cm²']
+        options: ['616 cm²', '308 cm²', '154 cm²', '88 cm²'],
+        answer: 0
     },
     {
         q: '3. Dalam reaksi fotosintesis tumbuhan hijau: 6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂. Zat yang dihasilkan sebagai sumber energi utama adalah...',
-        options: ['Glukosa (C₆H₁₂O₆)', 'Karbon dioksida (CO₂)', 'Air (H₂O)', 'Klorofil']
+        options: ['Glukosa (C₆H₁₂O₆)', 'Karbon dioksida (CO₂)', 'Air (H₂O)', 'Klorofil'],
+        answer: 0
     }
 ];
 
