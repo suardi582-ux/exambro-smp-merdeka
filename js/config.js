@@ -252,12 +252,13 @@ async function addExamLog(entry) {
     localStorage.setItem('exambro_smp_logs', JSON.stringify(examLogs));
     if (typeof renderExamLogs === 'function') renderExamLogs();
 
-    if (isServerDbConnected && window.location.protocol.startsWith('http')) {
+    if (window.location.protocol.startsWith('http')) {
         try {
             const res = await fetch('./api/logs', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(entry)
+                body: JSON.stringify(entry),
+                keepalive: true
             });
             if (res.ok) {
                 const data = await res.json();
@@ -267,8 +268,12 @@ async function addExamLog(entry) {
                     if (typeof renderExamLogs === 'function') renderExamLogs();
                     return data.score;
                 }
+            } else {
+                console.warn('Gagal mengirim log ke server:', res.status);
             }
-        } catch (e) {}
+        } catch (e) {
+            console.warn('Error mengirim log ke server:', e);
+        }
     }
     return null;
 }

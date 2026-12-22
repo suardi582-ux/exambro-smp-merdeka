@@ -1,4 +1,4 @@
-const CACHE_NAME = 'exambro-smp-merdeka-v3';
+const CACHE_NAME = 'exambro-smp-merdeka-v4';
 const APP_SHELL = [
     './',
     './index.html',
