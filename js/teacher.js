@@ -418,7 +418,7 @@ async function downloadStudentApp() {
             `<style>\n${css}\n</style>`
         );
         html = html.replace(
-            /<script src="\.\/js\/config\.js"><\/script>\s*<script src="\.\/js\/student\.js"><\/script>\s*<script src="\.\/js\/app\.js"><\/script>/,
+            /<script src="\.\/js\/config\.js(?:\?v=\d+)?"><\/script>\s*<script src="\.\/js\/student\.js(?:\?v=\d+)?"><\/script>\s*<script src="\.\/js\/app\.js(?:\?v=\d+)?"><\/script>/,
             `<script>\n${cfgJs}\n\n${studentJs}\n\n${appJs}\n</script>`
         );
 
