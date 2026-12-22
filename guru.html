@@ -346,6 +346,36 @@
             </div>
 
             <div class="p-5 overflow-y-auto space-y-5 flex-1">
+                <!-- Impor dari File Word (.docx) -->
+                <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h4 class="text-xs font-extrabold text-blue-900 uppercase tracking-wider flex items-center gap-1.5">
+                                <i class="fa-solid fa-file-word text-blue-600 text-sm"></i>
+                                <span>Impor Soal & Kunci Jawaban dari Microsoft Word (.docx)</span>
+                            </h4>
+                            <p class="text-[11px] text-blue-800 mt-0.5">Format di Word: <code>1. Pertanyaan</code>, <code>A.</code> s/d <code>D.</code>, dan <code>Kunci: A</code> (atau daftar Kunci Jawaban di bagian bawah / file Word terpisah).</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                        <div class="bg-white border border-blue-200 rounded-lg p-2.5">
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">1. File Word Soal (.docx) <span class="text-red-500">*</span></label>
+                            <input type="file" id="q-word-file" accept=".docx" class="w-full text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-blue-600 file:text-white hover:file:bg-blue-700 cursor-pointer">
+                        </div>
+                        <div class="bg-white border border-blue-200 rounded-lg p-2.5">
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1">2. File Word Kunci (Opsional, jika terpisah)</label>
+                            <input type="file" id="q-word-key-file" accept=".docx" class="w-full text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-slate-700 file:text-white hover:file:bg-slate-800 cursor-pointer">
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span id="q-word-status" class="text-[11px] text-blue-700 font-medium">Pilih file .docx lalu klik tombol Impor.</span>
+                        <button type="button" onclick="importQuestionsFromWord()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs transition flex items-center gap-1.5 shadow-sm">
+                            <i class="fa-solid fa-file-import"></i>
+                            <span>Impor dari Word</span>
+                        </button>
+                    </div>
+                </div>
+
                 <!-- Form Tambah 1 Soal -->
                 <form id="add-question-form" class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
                     <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">Tambah Soal Pilihan Ganda</h4>
@@ -458,11 +488,13 @@
 
     <!-- SheetJS untuk Ekspor Excel (.xlsx) -->
     <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+    <!-- Mammoth.js untuk Baca File Word (.docx) -->
+    <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
     <!-- ========================================== -->
     <!-- JAVASCRIPT KHUSUS PORTAL GURU              -->
     <!-- ========================================== -->
-    <script src="./js/config.js?v=8"></script>
-    <script src="./js/teacher.js?v=8"></script>
-    <script src="./js/app.js?v=8"></script>
+    <script src="./js/config.js?v=9"></script>
+    <script src="./js/teacher.js?v=9"></script>
+    <script src="./js/app.js?v=9"></script>
 </body>
 </html>

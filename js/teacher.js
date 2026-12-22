@@ -432,6 +432,156 @@ function importBulkQuestions() {
     }
 }
 
+function parseAnswerKeyMap(text) {
+    const map = {};
+    const letterToIdx = { A: 0, B: 1, C: 2, D: 3 };
+    if (!text) return map;
+
+    const lines = text.split(/\r?\n/);
+    lines.forEach((line) => {
+        // Cocokkan pola seperti: "1. A", "1) B", "1: C", "1 - D", "1 A"
+        const matches = line.matchAll(/\b(\d{1,3})\s*[.):\-–]?\s*([A-Da-d])\b/g);
+        for (const m of matches) {
+            const num = parseInt(m[1], 10);
+            const letter = m[2].toUpperCase();
+            if (letterToIdx[letter] !== undefined) {
+                map[num] = letterToIdx[letter];
+            }
+        }
+    });
+    return map;
+}
+
+function parseWordQuestionsText(rawText, externalKeyText = '') {
+    const letterToIdx = { A: 0, B: 1, C: 2, D: 3 };
+    let questionSection = rawText || '';
+    let trailingKeySection = '';
+
+    // Pisahkan bagian Kunci Jawaban di akhir dokumen jika ada heading "KUNCI JAWABAN"
+    const keyHeadingMatch = questionSection.match(/\n\s*(?:KUNCI\s*JAWABAN|KUNCI\s*SOAL|JAWABAN\s*BENAR)\s*[:\-]?\s*\n/i);
+    if (keyHeadingMatch && keyHeadingMatch.index !== undefined) {
+        trailingKeySection = questionSection.slice(keyHeadingMatch.index);
+        questionSection = questionSection.slice(0, keyHeadingMatch.index);
+    }
+
+    const externalKeyMap = parseAnswerKeyMap(externalKeyText || trailingKeySection);
+    const lines = questionSection.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+
+    const parsed = [];
+    let current = null;
+    let currentNum = 0;
+
+    function pushCurrent() {
+        if (!current) return;
+        const opts = [current.opts.A || '', current.opts.B || '', current.opts.C || '', current.opts.D || ''];
+        const hasEnoughOpts = opts.filter(Boolean).length >= 2;
+        if (current.q && hasEnoughOpts) {
+            let finalAns = current.answer;
+            if (finalAns === null && externalKeyMap[currentNum] !== undefined) {
+                finalAns = externalKeyMap[currentNum];
+            }
+            parsed.push({
+                q: current.q,
+                options: opts,
+                answer: finalAns !== null ? finalAns : 0
+            });
+        }
+    }
+
+    for (const line of lines) {
+        // Deteksi awal soal bernomor: "1. ..." atau "1) ..."
+        const qMatch = line.match(/^(\d{1,3})\s*[.)]\s+(.+)$/);
+        if (qMatch && !/^[A-Da-d]\s*[.)]/.test(line)) {
+            pushCurrent();
+            currentNum = parseInt(qMatch[1], 10);
+            current = { q: qMatch[2].trim(), opts: {}, answer: null };
+            continue;
+        }
+
+        if (!current) continue;
+
+        // Deteksi Kunci Jawaban di bawah soal: "Kunci: B", "Jawaban: C", "Kunci Jawaban = A"
+        const kMatch = line.match(/^(?:kunci(?:\s*jawaban)?|jawaban)\s*[:=\-]\s*([A-Da-d])\b/i);
+        if (kMatch) {
+            current.answer = letterToIdx[kMatch[1].toUpperCase()];
+            continue;
+        }
+
+        // Deteksi Pilihan Ganda (bisa 1 baris per opsi atau beberapa opsi dalam 1 baris)
+        const optMatches = [...line.matchAll(/(?:^|\s)([A-Da-d])\s*[.)]\s*(.+?)(?=(?:\s+[A-Da-d]\s*[.)]\s)|$)/g)];
+        if (optMatches.length > 0 && /^[A-Da-d]\s*[.)]/.test(line)) {
+            optMatches.forEach((m) => {
+                const letter = m[1].toUpperCase();
+                current.opts[letter] = m[2].trim();
+            });
+            continue;
+        }
+
+        // Lanjutan teks pertanyaan jika soal multi-baris (sebelum opsi A muncul)
+        if (Object.keys(current.opts).length === 0) {
+            current.q += ' ' + line;
+        }
+    }
+
+    pushCurrent();
+    return parsed;
+}
+
+async function importQuestionsFromWord() {
+    const fileInput = document.getElementById('q-word-file');
+    const keyFileInput = document.getElementById('q-word-key-file');
+    const statusEl = document.getElementById('q-word-status');
+
+    const file = fileInput && fileInput.files && fileInput.files[0];
+    if (!file) {
+        statusEl.textContent = 'Pilih file Word (.docx) soal terlebih dahulu!';
+        statusEl.className = 'text-[11px] text-red-600 font-bold';
+        return;
+    }
+
+    if (typeof mammoth === 'undefined') {
+        statusEl.textContent = 'Library pembaca Word gagal dimuat. Periksa koneksi internet Anda.';
+        statusEl.className = 'text-[11px] text-red-600 font-bold';
+        return;
+    }
+
+    try {
+        statusEl.textContent = 'Membaca file Word...';
+        statusEl.className = 'text-[11px] text-blue-700 font-semibold';
+
+        const arrayBuffer = await file.arrayBuffer();
+        const result = await mammoth.extractRawText({ arrayBuffer });
+        let keyText = '';
+
+        const keyFile = keyFileInput && keyFileInput.files && keyFileInput.files[0];
+        if (keyFile) {
+            const keyBuf = await keyFile.arrayBuffer();
+            const keyRes = await mammoth.extractRawText({ arrayBuffer: keyBuf });
+            keyText = keyRes.value || '';
+        }
+
+        const imported = parseWordQuestionsText(result.value || '', keyText);
+        if (imported.length === 0) {
+            statusEl.textContent = 'Tidak ditemukan soal valid. Pastikan formatnya 1. Pertanyaan, A.-D. Pilihan, dan Kunci: A/B/C/D.';
+            statusEl.className = 'text-[11px] text-red-600 font-bold';
+            return;
+        }
+
+        draftQuestions.push(...imported);
+        renderDraftQuestionsList();
+        fileInput.value = '';
+        if (keyFileInput) keyFileInput.value = '';
+
+        statusEl.textContent = `Berhasil mengimpor ${imported.length} soal dari Word! Klik "Simpan Bank Soal" untuk menyimpan.`;
+        statusEl.className = 'text-[11px] text-emerald-700 font-bold';
+        showTeacherToast(`${imported.length} soal berhasil diimpor dari file Word!`);
+    } catch (err) {
+        console.error(err);
+        statusEl.textContent = 'Gagal membaca file Word (.docx). Pastikan file tidak rusak atau berformat .doc lama.';
+        statusEl.className = 'text-[11px] text-red-600 font-bold';
+    }
+}
+
 async function saveQuestionsToServer() {
     if (!editingQuestionsSubjectId) return;
     const idx = subjectsData.findIndex((s) => s.id === editingQuestionsSubjectId);
