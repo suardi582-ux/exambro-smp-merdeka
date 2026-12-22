@@ -166,6 +166,9 @@
                                 <option value="9B1">Kelas 9B1</option>
                                 <option value="9B2">Kelas 9B2</option>
                             </select>
+                            <button onclick="openGformSyncModal()" class="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold rounded-lg text-xs border border-indigo-200 transition">
+                                <i class="fa-solid fa-bolt mr-1"></i> Auto-Nilai Google Form
+                            </button>
                             <button onclick="refreshExamLogs()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-xs border border-slate-200 transition">
                                 <i class="fa-solid fa-rotate-right mr-1"></i> Muat Ulang
                             </button>
@@ -327,13 +330,56 @@
         </div>
     </div>
 
+    <!-- ========================================== -->
+    <!-- MODAL AUTO-NILAI GOOGLE FORM (APPS SCRIPT) -->
+    <!-- ========================================== -->
+    <div id="modal-gform-sync" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-200">
+            <div class="p-4 sm:p-5 bg-slate-900 text-white flex items-center justify-between">
+                <div>
+                    <span class="text-[11px] font-bold text-emerald-400 uppercase tracking-wider">Otomatisasi Nilai Google Form</span>
+                    <h3 class="text-base sm:text-lg font-bold">Sinkron Nilai Otomatis ke Pengumpulan & Excel</h3>
+                </div>
+                <button onclick="closeModal('modal-gform-sync')" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4 max-h-[80vh] overflow-y-auto text-xs text-slate-700">
+                <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3.5 space-y-1.5">
+                    <p class="font-bold text-indigo-900">Cara Pasang Sekali (Berlaku Otomatis Untuk Semua Siswa):</p>
+                    <ol class="list-decimal pl-5 space-y-1 text-indigo-950">
+                        <li>Buka Google Form Anda → tab <strong>Jawaban (Responses)</strong> → klik <strong>Link ke Sheets</strong>.</li>
+                        <li>Di Google Sheets tersebut, klik menu <strong>Ekstensi → Apps Script</strong>.</li>
+                        <li>Hapus kode bawaan, lalu tempel kode di bawah ini dan klik <strong>Simpan</strong>.</li>
+                        <li>Klik ikon <strong>Pemicu (Triggers / Jam)</strong> di kiri → <strong>Tambahkan Pemicu</strong> → pilih fungsi <code>onFormSubmit</code>, jenis acara: <strong>Saat mengirim formulir (On form submit)</strong> → Simpan & Izinkan.</li>
+                    </ol>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="font-bold text-slate-800 uppercase">Kode Google Apps Script Siap Pakai:</label>
+                        <button onclick="copyAppsScriptCode()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg text-xs transition flex items-center gap-1.5">
+                            <i class="fa-regular fa-copy"></i>
+                            <span>Salin Kode</span>
+                        </button>
+                    </div>
+                    <textarea id="gform-apps-script-code" rows="12" readonly class="w-full p-3 bg-slate-900 text-emerald-300 font-mono text-[11px] rounded-xl border border-slate-700 outline-none"></textarea>
+                </div>
+
+                <p class="text-[11px] text-slate-500">
+                    <i class="fa-solid fa-circle-info text-indigo-500 mr-1"></i> Pastikan pertanyaan nama di Google Form mengandung kata <strong>Nama</strong> (misal: <em>Nama Lengkap</em>) dan mode Kuis diaktifkan agar kolom <strong>Score/Skor</strong> otomatis muncul di Google Sheets.
+                </p>
+            </div>
+        </div>
+    </div>
+
     <!-- SheetJS untuk Ekspor Excel (.xlsx) -->
     <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
     <!-- ========================================== -->
     <!-- JAVASCRIPT KHUSUS PORTAL GURU              -->
     <!-- ========================================== -->
-    <script src="./js/config.js?v=6"></script>
-    <script src="./js/teacher.js?v=6"></script>
-    <script src="./js/app.js?v=6"></script>
+    <script src="./js/config.js?v=7"></script>
+    <script src="./js/teacher.js?v=7"></script>
+    <script src="./js/app.js?v=7"></script>
 </body>
 </html>

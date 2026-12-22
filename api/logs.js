@@ -11,6 +11,21 @@ module.exports = async function handler(req, res) {
                 return res.status(400).json({ ok: false, error: 'Data log tidak lengkap.' });
             }
 
+            let finalScore = String(score || '-').slice(0, 60);
+
+            // Jika soal dari Google Form, cek apakah nilai sudah dikirim duluan oleh Apps Script
+            if (finalScore === 'Tersubmit di Google Form') {
+                const normName = String(name).trim().toLowerCase().replace(/\s+/g, ' ');
+                const thirtyMinsAgo = new Date(Date.now() - 30 * 60 * 1000);
+                const pending = await db.collection('pending_scores').findOne(
+                    { normName, createdAt: { $gte: thirtyMinsAgo } },
+                    { sort: { createdAt: -1 } }
+                );
+                if (pending && pending.score) {
+                    finalScore = String(pending.score).slice(0, 60);
+                }
+            }
+
             const entry = {
                 id: String(id || `log_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`).slice(0, 60),
                 time: String(time || ''),
@@ -20,7 +35,7 @@ module.exports = async function handler(req, res) {
                 subject: String(subject).slice(0, 120),
                 violations: String(violations || '0/3').slice(0, 20),
                 status: String(status).slice(0, 60),
-                score: String(score || '-').slice(0, 60),
+                score: finalScore,
                 createdAt: new Date()
             };
 

@@ -396,6 +396,69 @@ async function editLogScore(logId, idx) {
     showTeacherToast(`Nilai ${target.name} berhasil diperbarui!`);
 }
 
+async function openGformSyncModal() {
+    if (!isServerDbConnected) {
+        showTeacherToast('Fitur Auto-Nilai Google Form membutuhkan koneksi MongoDB.');
+        return;
+    }
+
+    const codeBox = document.getElementById('gform-apps-script-code');
+    codeBox.value = 'Memuat Sync Key dari server...';
+    openModal('modal-gform-sync');
+
+    try {
+        const res = await fetch('./api/sync-gform-score', {
+            headers: { 'x-teacher-pin': activeTeacherPin },
+            cache: 'no-store'
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+            codeBox.value = '// Gagal memuat Sync Key: ' + ((data && data.error) || 'Error');
+            return;
+        }
+
+        const apiUrl = new URL('./api/sync-gform-score', window.location.href).href;
+        codeBox.value = `function onFormSubmit(e) {
+  var named = e.namedValues || {};
+  var name = '';
+  var score = '';
+
+  for (var key in named) {
+    var k = key.toLowerCase();
+    var val = named[key] ? named[key][0] : '';
+    if (!name && k.indexOf('nama') !== -1) name = val;
+    if (!score && (k === 'score' || k === 'skor' || k.indexOf('nilai') !== -1)) score = val;
+  }
+
+  if (!name || !score) return;
+
+  UrlFetchApp.fetch('${apiUrl}', {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify({
+      syncKey: '${data.syncKey}',
+      name: name,
+      score: score
+    }),
+    muteHttpExceptions: true
+  });
+}`;
+    } catch (e) {
+        codeBox.value = '// Gagal terhubung ke server.';
+    }
+}
+
+async function copyAppsScriptCode() {
+    const codeBox = document.getElementById('gform-apps-script-code');
+    if (!codeBox || !codeBox.value.trim()) return;
+    try {
+        await copyTextToClipboard(codeBox.value);
+        showTeacherToast('Kode Google Apps Script berhasil disalin!');
+    } catch (e) {
+        showTeacherToast('Gagal menyalin kode.');
+    }
+}
+
 async function refreshExamLogs() {
     if (isServerDbConnected) {
         await fetchTeacherDataFromServer();
