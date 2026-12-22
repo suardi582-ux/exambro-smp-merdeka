@@ -246,17 +246,29 @@ function loadExamLogs() {
 }
 
 async function addExamLog(entry) {
-    examLogs.unshift(entry);
+    const localEntry = { ...entry };
+    delete localEntry.answers;
+    examLogs.unshift(localEntry);
     localStorage.setItem('exambro_smp_logs', JSON.stringify(examLogs));
     if (typeof renderExamLogs === 'function') renderExamLogs();
 
     if (isServerDbConnected && window.location.protocol.startsWith('http')) {
         try {
-            await fetch('./api/logs', {
+            const res = await fetch('./api/logs', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(entry)
             });
+            if (res.ok) {
+                const data = await res.json();
+                if (data && data.score) {
+                    localEntry.score = data.score;
+                    localStorage.setItem('exambro_smp_logs', JSON.stringify(examLogs));
+                    if (typeof renderExamLogs === 'function') renderExamLogs();
+                    return data.score;
+                }
+            }
         } catch (e) {}
     }
+    return null;
 }

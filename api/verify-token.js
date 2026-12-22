@@ -29,7 +29,17 @@ module.exports = async function handler(req, res) {
             return res.status(401).json({ ok: false, error: 'Token Ujian salah! Minta token yang benar kepada pengawas/guru.' });
         }
 
-        const { token: _secretToken, ...safeSubject } = subject;
+        // Hapus token dan kunci jawaban (answer) sebelum dikirim ke browser siswa
+        const safeQuestions = Array.isArray(subject.questions)
+            ? subject.questions.map((q) => ({
+                  q: q.q,
+                  options: Array.isArray(q.options) ? q.options : []
+              }))
+            : [];
+
+        const { token: _secretToken, questions: _rawQuestions, ...safeSubject } = subject;
+        safeSubject.questions = safeQuestions;
+
         return res.status(200).json({ ok: true, subject: safeSubject });
     } catch (err) {
         return handleApiError(res, err);

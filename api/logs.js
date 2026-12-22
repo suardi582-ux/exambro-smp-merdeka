@@ -6,12 +6,29 @@ module.exports = async function handler(req, res) {
         const col = db.collection('exam_logs');
 
         if (req.method === 'POST') {
-            const { id, time, name, sClass, nisn, subject, violations, status, score } = req.body || {};
+            const { id, time, name, sClass, nisn, subject, subjectId, violations, status, score, answers } = req.body || {};
             if (!name || !sClass || !subject || !status) {
                 return res.status(400).json({ ok: false, error: 'Data log tidak lengkap.' });
             }
 
             let finalScore = String(score || '-').slice(0, 60);
+
+            // Jika siswa mengirim jawaban Bank Soal Internal, hitung nilai di server: setiap soal benar x 2
+            if (subjectId && answers && typeof answers === 'object') {
+                const subjDoc = await db.collection('subjects').findOne({ id: String(subjectId) });
+                if (subjDoc && Array.isArray(subjDoc.questions) && subjDoc.questions.length > 0) {
+                    let correct = 0;
+                    const total = subjDoc.questions.length;
+                    subjDoc.questions.forEach((q, idx) => {
+                        const chosen = answers[idx];
+                        if (chosen !== undefined && chosen !== null && parseInt(chosen, 10) === parseInt(q.answer, 10)) {
+                            correct++;
+                        }
+                    });
+                    const points = correct * 2;
+                    finalScore = `${points} (${correct}/${total} benar)`;
+                }
+            }
 
             // Jika soal dari Google Form, cek apakah nilai sudah dikirim duluan oleh Apps Script
             if (finalScore === 'Tersubmit di Google Form') {
@@ -40,7 +57,7 @@ module.exports = async function handler(req, res) {
             };
 
             await col.insertOne(entry);
-            return res.status(201).json({ ok: true });
+            return res.status(201).json({ ok: true, score: finalScore });
         }
 
         if (req.method === 'GET') {

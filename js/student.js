@@ -163,26 +163,72 @@ function startSecureExam(name, sClass, nisn, subject) {
     }, 1000);
 }
 
-function calculateBuiltinExamScore() {
-    let correct = 0;
-    const total = SAMPLE_QUESTIONS.length;
-    SAMPLE_QUESTIONS.forEach((item, idx) => {
+function getActiveBuiltinQuestions() {
+    const subjQuestions = activeSession.subject && Array.isArray(activeSession.subject.questions)
+        ? activeSession.subject.questions
+        : [];
+    return subjQuestions.length > 0 ? subjQuestions : SAMPLE_QUESTIONS;
+}
+
+function collectBuiltinAnswers(questionsList) {
+    const answers = {};
+    questionsList.forEach((_, idx) => {
         const checked = document.querySelector(`input[name="sample_q_${idx}"]:checked`);
-        if (checked && parseInt(checked.value, 10) === item.answer) {
+        if (checked) {
+            answers[idx] = parseInt(checked.value, 10);
+        }
+    });
+    return answers;
+}
+
+function calculateBuiltinExamScore(questionsList, answers) {
+    let correct = 0;
+    const total = questionsList.length;
+    questionsList.forEach((item, idx) => {
+        if (
+            item.answer !== undefined &&
+            answers[idx] !== undefined &&
+            parseInt(answers[idx], 10) === parseInt(item.answer, 10)
+        ) {
             correct++;
         }
     });
-    const percent = total > 0 ? Math.round((correct / total) * 100) : 0;
-    return `${percent} (${correct}/${total} benar)`;
+    const points = correct * 2;
+    return `${points} (${correct}/${total} benar)`;
 }
 
 function renderBuiltinQuestions() {
     const list = document.getElementById('builtin-questions-list');
-    list.innerHTML = SAMPLE_QUESTIONS.map((item, idx) => `
+    const questionsList = getActiveBuiltinQuestions();
+    const isCustomBank = activeSession.subject && Array.isArray(activeSession.subject.questions) && activeSession.subject.questions.length > 0;
+    const banner = document.getElementById('builtin-mode-banner');
+    if (banner) {
+        if (isCustomBank) {
+            banner.className = 'bg-indigo-50 border border-indigo-200 rounded-xl p-4 text-xs text-indigo-900 flex items-start gap-3';
+            banner.innerHTML = `
+                <i class="fa-solid fa-file-circle-check text-indigo-600 text-base mt-0.5"></i>
+                <div>
+                    <p class="font-bold">Lembar Soal Resmi (${questionsList.length} Soal • Nilai Benar × 2)</p>
+                    <p class="mt-0.5">Pilih jawaban yang paling tepat. Setelah selesai, klik tombol <strong>Selesai</strong> di kanan atas agar nilai otomatis tercatat ke Portal Guru.</p>
+                </div>
+            `;
+        } else {
+            banner.className = 'bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs text-amber-800 flex items-start gap-3';
+            banner.innerHTML = `
+                <i class="fa-solid fa-flask text-amber-600 text-base mt-0.5"></i>
+                <div>
+                    <p class="font-bold">Mode Lembar Soal Terpadu (Simulasi / Belum Ada Bank Soal)</p>
+                    <p class="mt-0.5">Guru belum mengisi Bank Soal atau tautan Google Form pada mapel ini, sehingga sistem menampilkan soal simulasi interaktif. Anda tetap dapat menggunakan fitur <strong>Rumus & Coretan</strong>.</p>
+                </div>
+            `;
+        }
+    }
+
+    list.innerHTML = questionsList.map((item, idx) => `
         <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
-            <p class="font-bold text-slate-900 text-sm leading-relaxed">${escapeHtml(item.q)}</p>
+            <p class="font-bold text-slate-900 text-sm leading-relaxed">${idx + 1}. ${escapeHtml(item.q.replace(/^\d+\.\s*/, ''))}</p>
             <div class="space-y-2">
-                ${item.options.map((opt, oIdx) => `
+                ${(item.options || []).map((opt, oIdx) => `
                     <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:bg-indigo-50/50 cursor-pointer transition">
                         <input type="radio" name="sample_q_${idx}" value="${oIdx}" class="w-4 h-4 text-indigo-600">
                         <span class="text-xs sm:text-sm font-medium text-slate-700">${String.fromCharCode(65 + oIdx)}. ${escapeHtml(opt)}</span>
@@ -392,7 +438,12 @@ function terminateAndLockExam(reasonCode) {
 
     // Hitung hasil/nilai ujian
     const hasGform = activeSession.subject.gformUrl && activeSession.subject.gformUrl.trim() !== '';
-    const examScore = hasGform ? 'Tersubmit di Google Form' : calculateBuiltinExamScore();
+    const questionsList = getActiveBuiltinQuestions();
+    const answers = hasGform ? null : collectBuiltinAnswers(questionsList);
+    const hasCustomDbBank = !hasGform && Array.isArray(activeSession.subject.questions) && activeSession.subject.questions.length > 0;
+    const examScore = hasGform
+        ? 'Tersubmit di Google Form'
+        : (hasCustomDbBank ? 'Menghitung nilai...' : calculateBuiltinExamScore(questionsList, answers));
 
     // Isi Ringkasan Siswa
     document.getElementById('summary-name').textContent = activeSession.studentName;
@@ -412,9 +463,15 @@ function terminateAndLockExam(reasonCode) {
         sClass: activeSession.studentClass,
         nisn: activeSession.studentNisn,
         subject: activeSession.subject.name,
+        subjectId: activeSession.subject.id,
         violations: `${activeSession.violations}/${activeSession.maxViolations}`,
         status: logStatus,
-        score: examScore
+        score: examScore,
+        answers
+    }).then((serverScore) => {
+        if (serverScore && summaryScoreEl) {
+            summaryScoreEl.textContent = serverScore;
+        }
     });
 
     lockedScreen.classList.remove('hidden');

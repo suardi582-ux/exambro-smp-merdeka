@@ -2,6 +2,8 @@
 // LOGIKA PORTAL GURU (SERVER + MONGODB API)
 // ==========================================
 let activeTeacherPin = '';
+let editingQuestionsSubjectId = '';
+let draftQuestions = [];
 
 function getTeacherPin() {
     return localStorage.getItem('exambro_smp_teacher_pin') || '1234';
@@ -210,6 +212,31 @@ function initTeacherListeners() {
             showTeacherToast('PIN Server Guru berhasil diperbarui!');
         });
     }
+
+    const addQuestionForm = document.getElementById('add-question-form');
+    if (addQuestionForm) {
+        addQuestionForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const qText = document.getElementById('q-input-text').value.trim();
+            const optA = document.getElementById('q-opt-a').value.trim();
+            const optB = document.getElementById('q-opt-b').value.trim();
+            const optC = document.getElementById('q-opt-c').value.trim();
+            const optD = document.getElementById('q-opt-d').value.trim();
+            const answer = parseInt(document.getElementById('q-correct-answer').value, 10) || 0;
+
+            if (!qText || !optA || !optB || !optC || !optD) return;
+
+            draftQuestions.push({
+                q: qText,
+                options: [optA, optB, optC, optD],
+                answer
+            });
+
+            addQuestionForm.reset();
+            renderDraftQuestionsList();
+            showTeacherToast('Soal ditambahkan ke daftar! Jangan lupa klik "Simpan Bank Soal".');
+        });
+    }
 }
 
 function logoutTeacher() {
@@ -272,10 +299,10 @@ function renderTeacherSubjects() {
                         <span class="font-semibold text-slate-700">${subj.duration} Menit • Maks ${subj.maxViolations}x</span>
                     </div>
                     <div class="flex items-center justify-between">
-                        <span class="text-slate-500">Google Form:</span>
+                        <span class="text-slate-500">Sumber Soal:</span>
                         ${hasLink
-                            ? `<span class="text-emerald-600 font-bold"><i class="fa-solid fa-link mr-1"></i>Tertaut</span>`
-                            : `<span class="text-slate-400 italic">Mode Simulasi</span>`
+                            ? `<span class="text-emerald-600 font-bold"><i class="fa-solid fa-link mr-1"></i>Google Form</span>`
+                            : `<span class="text-indigo-600 font-bold"><i class="fa-solid fa-list-ol mr-1"></i>Bank Soal (${Array.isArray(subj.questions) ? subj.questions.length : 0})</span>`
                         }
                     </div>
                 </div>
@@ -283,8 +310,12 @@ function renderTeacherSubjects() {
 
             <div class="mt-4 pt-3 border-t border-slate-100 flex items-center gap-2">
                 <button onclick="openEditSubjectModal('${escapeHtml(subj.id)}')" class="flex-1 py-2 px-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs transition flex items-center justify-center gap-1.5">
-                    <i class="fa-solid fa-pen-to-square"></i>
-                    <span>Atur Soal & Token</span>
+                    <i class="fa-solid fa-sliders"></i>
+                    <span>Pengaturan</span>
+                </button>
+                <button onclick="openManageQuestionsModal('${escapeHtml(subj.id)}')" class="flex-1 py-2 px-3 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-xl text-xs transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-file-circle-question"></i>
+                    <span>Soal (${Array.isArray(subj.questions) ? subj.questions.length : 0})</span>
                 </button>
                 ${hasLink ? `
                     <a href="${escapeHtml(subj.gformUrl)}" target="_blank" rel="noopener noreferrer" title="Cek Link Google Form" class="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs transition">
@@ -311,6 +342,131 @@ function openEditSubjectModal(id) {
     document.getElementById('edit-is-active').checked = subj.active;
 
     openModal('modal-edit-subject');
+}
+
+// ==========================================
+// MANAJEMEN BANK SOAL INTERNAL (PORTAL GURU)
+// ==========================================
+function openManageQuestionsModal(id) {
+    const subj = subjectsData.find((s) => s.id === id);
+    if (!subj) return;
+
+    editingQuestionsSubjectId = id;
+    draftQuestions = Array.isArray(subj.questions) ? JSON.parse(JSON.stringify(subj.questions)) : [];
+    document.getElementById('q-modal-subject-name').textContent = subj.name;
+    renderDraftQuestionsList();
+    openModal('modal-manage-questions');
+}
+
+function renderDraftQuestionsList() {
+    const container = document.getElementById('questions-list-container');
+    const countEl = document.getElementById('q-count-label');
+    const maxScoreEl = document.getElementById('q-max-score-label');
+    if (!container) return;
+
+    countEl.textContent = draftQuestions.length;
+    if (maxScoreEl) maxScoreEl.textContent = draftQuestions.length * 2;
+
+    if (draftQuestions.length === 0) {
+        container.innerHTML = '<p class="text-center text-xs text-slate-400 py-4 border border-dashed border-slate-200 rounded-xl">Belum ada soal. Tambahkan soal di atas atau gunakan Impor Cepat.</p>';
+        return;
+    }
+
+    const letters = ['A', 'B', 'C', 'D', 'E'];
+    container.innerHTML = draftQuestions.map((item, idx) => `
+        <div class="p-3 bg-white border border-slate-200 rounded-xl text-xs space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+                <p class="font-bold text-slate-900">${idx + 1}. ${escapeHtml(item.q)}</p>
+                <button type="button" onclick="deleteDraftQuestion(${idx})" class="text-red-500 hover:text-red-700 px-1.5 py-0.5 rounded hover:bg-red-50 shrink-0">
+                    <i class="fa-solid fa-trash-can"></i>
+                </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] text-slate-600 pl-3">
+                ${(item.options || []).map((opt, oIdx) => `
+                    <div class="${oIdx === item.answer ? 'font-bold text-emerald-700' : ''}">
+                        ${letters[oIdx] || oIdx}. ${escapeHtml(opt)} ${oIdx === item.answer ? '✓' : ''}
+                    </div>
+                `).join('')}
+            </div>
+        </div>
+    `).join('');
+}
+
+function deleteDraftQuestion(idx) {
+    draftQuestions.splice(idx, 1);
+    renderDraftQuestionsList();
+}
+
+function clearAllDraftQuestions() {
+    draftQuestions = [];
+    renderDraftQuestionsList();
+}
+
+function importBulkQuestions() {
+    const raw = document.getElementById('q-bulk-import').value.trim();
+    if (!raw) return;
+
+    const keyMap = { A: 0, B: 1, C: 2, D: 3 };
+    let added = 0;
+
+    raw.split(/\r?\n/).forEach((line) => {
+        const parts = line.split('|').map((p) => p.trim());
+        if (parts.length >= 6 && parts[0]) {
+            const ansKey = parts[5].toUpperCase();
+            const ansIdx = keyMap[ansKey] !== undefined ? keyMap[ansKey] : 0;
+            draftQuestions.push({
+                q: parts[0],
+                options: [parts[1], parts[2], parts[3], parts[4]],
+                answer: ansIdx
+            });
+            added++;
+        }
+    });
+
+    if (added > 0) {
+        document.getElementById('q-bulk-import').value = '';
+        renderDraftQuestionsList();
+        showTeacherToast(`${added} soal berhasil ditambahkan ke daftar!`);
+    } else {
+        showTeacherToast('Format tidak dikenali. Gunakan pemisah | sebanyak 6 kolom.');
+    }
+}
+
+async function saveQuestionsToServer() {
+    if (!editingQuestionsSubjectId) return;
+    const idx = subjectsData.findIndex((s) => s.id === editingQuestionsSubjectId);
+    if (idx === -1) return;
+
+    if (isServerDbConnected) {
+        try {
+            const res = await fetch('./api/teacher-subjects', {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-teacher-pin': activeTeacherPin
+                },
+                body: JSON.stringify({ id: editingQuestionsSubjectId, questions: draftQuestions })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+                showTeacherToast((data && data.error) || 'Gagal menyimpan Bank Soal ke MongoDB.');
+                return;
+            }
+            subjectsData = data.subjects;
+            saveSubjectsConfig();
+            closeModal('modal-manage-questions');
+            showTeacherToast(`Bank Soal ${subjectsData[idx].name} (${draftQuestions.length} soal) tersimpan ke MongoDB!`);
+            return;
+        } catch (err) {
+            showTeacherToast('Koneksi server bermasalah saat menyimpan soal.');
+            return;
+        }
+    }
+
+    subjectsData[idx].questions = draftQuestions;
+    saveSubjectsConfig();
+    closeModal('modal-manage-questions');
+    showTeacherToast(`Bank Soal ${subjectsData[idx].name} (${draftQuestions.length} soal) berhasil disimpan!`);
 }
 
 function renderExamLogs() {

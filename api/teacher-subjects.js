@@ -16,25 +16,35 @@ module.exports = async function handler(req, res) {
         }
 
         if (req.method === 'PUT') {
-            const { id, title, gformUrl, token, duration, maxViolations, active } = req.body || {};
+            const { id, title, gformUrl, token, duration, maxViolations, active, questions } = req.body || {};
             if (!id) {
                 return res.status(400).json({ ok: false, error: 'ID mata pelajaran wajib diisi.' });
             }
 
-            const cleanToken = String(token || '').trim().toUpperCase();
-            if (!cleanToken) {
-                return res.status(400).json({ ok: false, error: 'Token ujian tidak boleh kosong.' });
+            const updateFields = { updatedAt: new Date() };
+
+            // Jika menyimpan Bank Soal saja
+            if (Array.isArray(questions)) {
+                updateFields.questions = questions.map((item) => ({
+                    q: String(item.q || '').trim(),
+                    options: Array.isArray(item.options) ? item.options.slice(0, 5).map((o) => String(o || '').trim()) : [],
+                    answer: Math.max(0, parseInt(item.answer, 10) || 0)
+                })).filter((item) => item.q && item.options.length >= 2);
             }
 
-            const updateFields = {
-                title: String(title || '').trim(),
-                gformUrl: String(gformUrl || '').trim(),
-                token: cleanToken,
-                duration: Math.min(240, Math.max(5, parseInt(duration, 10) || 60)),
-                maxViolations: Math.min(10, Math.max(1, parseInt(maxViolations, 10) || 3)),
-                active: Boolean(active),
-                updatedAt: new Date()
-            };
+            // Jika menyimpan pengaturan umum mapel
+            if (token !== undefined) {
+                const cleanToken = String(token || '').trim().toUpperCase();
+                if (!cleanToken) {
+                    return res.status(400).json({ ok: false, error: 'Token ujian tidak boleh kosong.' });
+                }
+                updateFields.title = String(title || '').trim();
+                updateFields.gformUrl = String(gformUrl || '').trim();
+                updateFields.token = cleanToken;
+                updateFields.duration = Math.min(240, Math.max(5, parseInt(duration, 10) || 60));
+                updateFields.maxViolations = Math.min(10, Math.max(1, parseInt(maxViolations, 10) || 3));
+                updateFields.active = Boolean(active);
+            }
 
             const result = await col.updateOne({ id: String(id) }, { $set: updateFields });
             if (result.matchedCount === 0) {
