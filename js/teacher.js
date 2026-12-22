@@ -316,22 +316,28 @@ function openEditSubjectModal(id) {
 function renderExamLogs() {
     const tbody = document.getElementById('exam-logs-tbody');
     const badge = document.getElementById('log-count-badge');
+    const filterEl = document.getElementById('log-class-filter');
     if (!tbody || !badge) return;
 
+    const selectedClass = filterEl ? filterEl.value : 'ALL';
     badge.textContent = examLogs.length;
 
-    if (examLogs.length === 0) {
+    const filteredEntries = examLogs
+        .map((log, idx) => ({ log, idx }))
+        .filter(({ log }) => selectedClass === 'ALL' || String(log.sClass || '').toUpperCase() === selectedClass);
+
+    if (filteredEntries.length === 0) {
         tbody.innerHTML = `
             <tr>
                 <td colspan="7" class="py-8 text-center text-slate-400 text-xs">
-                    Belum ada data sesi ujian siswa yang tercatat.
+                    ${examLogs.length === 0 ? 'Belum ada data sesi ujian siswa yang tercatat.' : `Belum ada data pengumpulan untuk kelas ${escapeHtml(selectedClass)}.`}
                 </td>
             </tr>
         `;
         return;
     }
 
-    tbody.innerHTML = examLogs.map((log, idx) => {
+    tbody.innerHTML = filteredEntries.map(({ log, idx }) => {
         const isDanger = log.status.includes('Auto-Stop');
         const logId = log.id || `idx_${idx}`;
         return `
@@ -400,14 +406,8 @@ async function refreshExamLogs() {
     showTeacherToast('Data log pengumpulan berhasil diperbarui.');
 }
 
-function exportExamLogsToExcel() {
-    if (!examLogs || examLogs.length === 0) {
-        showTeacherToast('Belum ada data hasil pengumpulan untuk diunduh.');
-        return;
-    }
-
-    const today = new Date().toISOString().slice(0, 10);
-    const rows = examLogs.map((log, idx) => ({
+function mapLogsToExcelRows(logsList) {
+    return logsList.map((log, idx) => ({
         'No': idx + 1,
         'Waktu': log.time || '-',
         'Nama Siswa': log.name || '-',
@@ -418,28 +418,75 @@ function exportExamLogsToExcel() {
         'Hasil / Nilai Ujian': log.score || '-',
         'Status Akhir': log.status || '-'
     }));
+}
+
+function createStyledWorksheet(rows) {
+    const ws = XLSX.utils.json_to_sheet(rows);
+    ws['!cols'] = [
+        { wch: 5 },
+        { wch: 14 },
+        { wch: 26 },
+        { wch: 10 },
+        { wch: 18 },
+        { wch: 28 },
+        { wch: 14 },
+        { wch: 24 },
+        { wch: 26 }
+    ];
+    return ws;
+}
+
+function exportExamLogsToExcel() {
+    if (!examLogs || examLogs.length === 0) {
+        showTeacherToast('Belum ada data hasil pengumpulan untuk diunduh.');
+        return;
+    }
+
+    const filterEl = document.getElementById('log-class-filter');
+    const selectedClass = filterEl ? filterEl.value : 'ALL';
+    const targetLogs = selectedClass === 'ALL'
+        ? [...examLogs].sort((a, b) => String(a.sClass || '').localeCompare(String(b.sClass || '')) || String(a.name || '').localeCompare(String(b.name || '')))
+        : examLogs.filter((log) => String(log.sClass || '').toUpperCase() === selectedClass);
+
+    if (targetLogs.length === 0) {
+        showTeacherToast(`Belum ada data pengumpulan untuk kelas ${selectedClass}.`);
+        return;
+    }
+
+    const today = new Date().toISOString().slice(0, 10);
 
     if (typeof XLSX !== 'undefined') {
-        const ws = XLSX.utils.json_to_sheet(rows);
-        ws['!cols'] = [
-            { wch: 5 },
-            { wch: 14 },
-            { wch: 26 },
-            { wch: 10 },
-            { wch: 18 },
-            { wch: 28 },
-            { wch: 14 },
-            { wch: 24 },
-            { wch: 26 }
-        ];
         const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, 'Hasil Pengumpulan');
-        XLSX.writeFile(wb, `Rekap-Ujian-Exambro-SMP-${today}.xlsx`);
-        showTeacherToast('File Excel (.xlsx) hasil pengumpulan berhasil diunduh!');
+
+        if (selectedClass === 'ALL') {
+            XLSX.utils.book_append_sheet(wb, createStyledWorksheet(mapLogsToExcelRows(targetLogs)), 'Rekap Semua');
+
+            // Kelompokkan data per kelas dan buat sheet terpisah untuk masing-masing kelas
+            const classGroups = {};
+            targetLogs.forEach((log) => {
+                const cls = String(log.sClass || 'Lainnya').trim().toUpperCase() || 'Lainnya';
+                if (!classGroups[cls]) classGroups[cls] = [];
+                classGroups[cls].push(log);
+            });
+
+            Object.keys(classGroups).sort().forEach((cls) => {
+                const safeSheetName = cls.replace(/[\\/?*[\]:]/g, '').slice(0, 31) || 'Kelas';
+                XLSX.utils.book_append_sheet(wb, createStyledWorksheet(mapLogsToExcelRows(classGroups[cls])), safeSheetName);
+            });
+
+            XLSX.writeFile(wb, `Rekap-Ujian-Per-Kelas-Exambro-SMP-${today}.xlsx`);
+            showTeacherToast('File Excel (.xlsx) terpisah per kelas berhasil diunduh!');
+        } else {
+            const safeSheetName = `Kelas ${selectedClass}`.replace(/[\\/?*[\]:]/g, '').slice(0, 31);
+            XLSX.utils.book_append_sheet(wb, createStyledWorksheet(mapLogsToExcelRows(targetLogs)), safeSheetName);
+            XLSX.writeFile(wb, `Rekap-Ujian-Kelas-${selectedClass}-Exambro-SMP-${today}.xlsx`);
+            showTeacherToast(`File Excel (.xlsx) kelas ${selectedClass} berhasil diunduh!`);
+        }
         return;
     }
 
     // Fallback ke CSV (UTF-8 BOM) jika library SheetJS tidak termuat
+    const rows = mapLogsToExcelRows(targetLogs);
     const headers = Object.keys(rows[0]);
     const csvLines = [
         headers.join(','),
@@ -451,7 +498,9 @@ function exportExamLogsToExcel() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Rekap-Ujian-Exambro-SMP-${today}.csv`;
+    a.download = selectedClass === 'ALL'
+        ? `Rekap-Ujian-Per-Kelas-Exambro-SMP-${today}.csv`
+        : `Rekap-Ujian-Kelas-${selectedClass}-Exambro-SMP-${today}.csv`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

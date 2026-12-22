@@ -151,6 +151,21 @@
                             <p class="text-xs text-slate-500">Mencatat riwayat siswa yang menyelesaikan ujian atau terhenti otomatis karena pelanggaran.</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
+                            <select id="log-class-filter" onchange="renderExamLogs()" class="px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none">
+                                <option value="ALL">Semua Kelas (Per Sheet)</option>
+                                <option value="7A1">Kelas 7A1</option>
+                                <option value="7A2">Kelas 7A2</option>
+                                <option value="7B1">Kelas 7B1</option>
+                                <option value="7B2">Kelas 7B2</option>
+                                <option value="8A1">Kelas 8A1</option>
+                                <option value="8A2">Kelas 8A2</option>
+                                <option value="8B1">Kelas 8B1</option>
+                                <option value="8B2">Kelas 8B2</option>
+                                <option value="9A1">Kelas 9A1</option>
+                                <option value="9A2">Kelas 9A2</option>
+                                <option value="9B1">Kelas 9B1</option>
+                                <option value="9B2">Kelas 9B2</option>
+                            </select>
                             <button onclick="refreshExamLogs()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-xs border border-slate-200 transition">
                                 <i class="fa-solid fa-rotate-right mr-1"></i> Muat Ulang
                             </button>
@@ -317,8 +332,8 @@
     <!-- ========================================== -->
     <!-- JAVASCRIPT KHUSUS PORTAL GURU              -->
     <!-- ========================================== -->
-    <script src="./js/config.js?v=5"></script>
-    <script src="./js/teacher.js?v=5"></script>
-    <script src="./js/app.js?v=5"></script>
+    <script src="./js/config.js?v=6"></script>
+    <script src="./js/teacher.js?v=6"></script>
+    <script src="./js/app.js?v=6"></script>
 </body>
 </html>
