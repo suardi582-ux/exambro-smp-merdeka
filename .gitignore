@@ -1,0 +1,14 @@
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Node / Capacitor build artifacts
+node_modules/
+android/
+ios/
+dist/
+
+# Logs & env
+*.log
+.env

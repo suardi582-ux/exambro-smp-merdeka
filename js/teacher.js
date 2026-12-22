@@ -1,0 +1,269 @@
+// ==========================================
+// LOGIKA PORTAL GURU (SERVER)
+// ==========================================
+function getTeacherPin() {
+    return localStorage.getItem('exambro_smp_teacher_pin') || '1234';
+}
+
+function initTeacherListeners() {
+    const loginForm = document.getElementById('teacher-login-form');
+    if (loginForm) {
+        loginForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const pin = document.getElementById('teacher-pin').value.trim();
+            const err = document.getElementById('teacher-login-error');
+
+            if (pin === getTeacherPin()) {
+                err.classList.add('hidden');
+                document.getElementById('teacher-login-box').classList.add('hidden');
+                document.getElementById('teacher-dashboard').classList.remove('hidden');
+                renderTeacherSubjects();
+                renderExamLogs();
+            } else {
+                err.classList.remove('hidden');
+            }
+        });
+    }
+
+    const editForm = document.getElementById('edit-subject-form');
+    if (editForm) {
+        editForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-subject-id').value;
+            const idx = subjectsData.findIndex((s) => s.id === id);
+            if (idx === -1) return;
+
+            subjectsData[idx] = {
+                ...subjectsData[idx],
+                title: document.getElementById('edit-exam-title').value.trim(),
+                gformUrl: document.getElementById('edit-gform-url').value.trim(),
+                token: document.getElementById('edit-token').value.trim().toUpperCase(),
+                duration: parseInt(document.getElementById('edit-duration').value, 10) || 60,
+                maxViolations: parseInt(document.getElementById('edit-max-violations').value, 10) || 3,
+                active: document.getElementById('edit-is-active').checked
+            };
+
+            saveSubjectsConfig();
+            closeModal('modal-edit-subject');
+            showTeacherToast(`Pengaturan ${subjectsData[idx].name} berhasil disimpan!`);
+        });
+    }
+}
+
+function logoutTeacher() {
+    document.getElementById('teacher-pin').value = '';
+    document.getElementById('teacher-dashboard').classList.add('hidden');
+    document.getElementById('teacher-login-box').classList.remove('hidden');
+}
+
+function switchTeacherTab(tabName) {
+    ['subjects', 'logs', 'guide'].forEach((t) => {
+        const btn = document.getElementById(`t-tab-${t}`);
+        const panel = document.getElementById(`teacher-panel-${t}`);
+        if (!btn || !panel) return;
+        if (t === tabName) {
+            btn.className = 'px-4 py-2 rounded-t-xl text-xs sm:text-sm font-bold bg-white text-indigo-600 border border-b-0 border-slate-200 flex items-center gap-2 shrink-0';
+            panel.classList.remove('hidden');
+        } else {
+            btn.className = 'px-4 py-2 rounded-t-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 flex items-center gap-2 shrink-0';
+            panel.classList.add('hidden');
+        }
+    });
+}
+
+function renderTeacherSubjects() {
+    const container = document.getElementById('teacher-panel-subjects');
+    if (!container) return;
+    container.innerHTML = subjectsData.map((subj) => {
+        const hasLink = subj.gformUrl && subj.gformUrl.trim() !== '';
+        return `
+        <div class="bg-white rounded-2xl p-5 border ${subj.active ? 'border-slate-200' : 'border-slate-200 opacity-75'} shadow-sm hover:shadow-md transition flex flex-col justify-between">
+            <div>
+                <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                            <i class="fa-solid ${escapeHtml(subj.icon)}"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-900 text-sm leading-snug">${escapeHtml(subj.name)}</h3>
+                            <p class="text-[11px] text-slate-500 truncate max-w-[180px]">${escapeHtml(subj.title)}</p>
+                        </div>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${subj.active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}">
+                        ${subj.active ? 'AKTIF' : 'NONAKTIF'}
+                    </span>
+                </div>
+
+                <div class="mt-4 pt-3 border-t border-slate-100 space-y-2 text-xs">
+                    <div class="flex items-center justify-between">
+                        <span class="text-slate-500">Token Ujian:</span>
+                        <span class="font-mono font-extrabold px-2 py-0.5 bg-amber-100 text-amber-900 rounded">${escapeHtml(subj.token)}</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-slate-500">Durasi & Batas:</span>
+                        <span class="font-semibold text-slate-700">${subj.duration} Menit • Maks ${subj.maxViolations}x</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-slate-500">Google Form:</span>
+                        ${hasLink
+                            ? `<span class="text-emerald-600 font-bold"><i class="fa-solid fa-link mr-1"></i>Tertaut</span>`
+                            : `<span class="text-slate-400 italic">Mode Simulasi</span>`
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center gap-2">
+                <button onclick="openEditSubjectModal('${escapeHtml(subj.id)}')" class="flex-1 py-2 px-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                    <span>Atur Soal & Token</span>
+                </button>
+                ${hasLink ? `
+                    <a href="${escapeHtml(subj.gformUrl)}" target="_blank" rel="noopener noreferrer" title="Cek Link Google Form" class="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs transition">
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                    </a>
+                ` : ''}
+            </div>
+        </div>
+        `;
+    }).join('');
+}
+
+function openEditSubjectModal(id) {
+    const subj = subjectsData.find((s) => s.id === id);
+    if (!subj) return;
+
+    document.getElementById('edit-subject-id').value = subj.id;
+    document.getElementById('edit-modal-subject-name').textContent = subj.name;
+    document.getElementById('edit-exam-title').value = subj.title || '';
+    document.getElementById('edit-gform-url').value = subj.gformUrl || '';
+    document.getElementById('edit-token').value = subj.token || '';
+    document.getElementById('edit-duration').value = subj.duration || 60;
+    document.getElementById('edit-max-violations').value = subj.maxViolations || 3;
+    document.getElementById('edit-is-active').checked = subj.active;
+
+    openModal('modal-edit-subject');
+}
+
+function renderExamLogs() {
+    const tbody = document.getElementById('exam-logs-tbody');
+    const badge = document.getElementById('log-count-badge');
+    if (!tbody || !badge) return;
+
+    badge.textContent = examLogs.length;
+
+    if (examLogs.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="6" class="py-8 text-center text-slate-400 text-xs">
+                    Belum ada data sesi ujian siswa yang tercatat.
+                </td>
+            </tr>
+        `;
+        return;
+    }
+
+    tbody.innerHTML = examLogs.map((log) => {
+        const isDanger = log.status.includes('Auto-Stop');
+        return `
+        <tr class="hover:bg-slate-50">
+            <td class="py-3 px-4 font-mono text-xs text-slate-500">${escapeHtml(log.time)}</td>
+            <td class="py-3 px-4 font-bold text-slate-800">${escapeHtml(log.name)}</td>
+            <td class="py-3 px-4 font-semibold text-slate-600">${escapeHtml(log.sClass)}</td>
+            <td class="py-3 px-4 text-slate-700">${escapeHtml(log.subject)}</td>
+            <td class="py-3 px-4 font-bold ${isDanger ? 'text-red-600' : 'text-slate-700'}">${escapeHtml(log.violations)}</td>
+            <td class="py-3 px-4">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${isDanger ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}">
+                    ${escapeHtml(log.status)}
+                </span>
+            </td>
+        </tr>
+        `;
+    }).join('');
+}
+
+function clearExamLogs() {
+    examLogs = [];
+    localStorage.removeItem('exambro_smp_logs');
+    renderExamLogs();
+    showTeacherToast('Log pemantauan pelanggaran telah dibersihkan.');
+}
+
+function showTeacherToast(msg) {
+    const toast = document.getElementById('teacher-toast');
+    document.getElementById('teacher-toast-text').textContent = msg;
+    toast.classList.remove('hidden');
+    setTimeout(() => toast.classList.add('hidden'), 4000);
+}
+
+// ==========================================
+// FITUR EKSPOR PAKET SISWA (STANDALONE HTML & LINK)
+// ==========================================
+async function downloadStudentApp() {
+    try {
+        const [htmlRes, cssRes, cfgRes, studentRes, appRes] = await Promise.all([
+            fetch('./index.html'),
+            fetch('./css/style.css'),
+            fetch('./js/config.js'),
+            fetch('./js/student.js'),
+            fetch('./js/app.js')
+        ]);
+
+        if (!htmlRes.ok || !cssRes.ok || !cfgRes.ok || !studentRes.ok || !appRes.ok) {
+            throw new Error('Gagal memuat berkas aplikasi.');
+        }
+
+        let html = await htmlRes.text();
+        const css = await cssRes.text();
+        let cfgJs = await cfgRes.text();
+        const studentJs = await studentRes.text();
+        const appJs = await appRes.text();
+
+        const configJson = JSON.stringify(subjectsData);
+        cfgJs = cfgJs.replace(
+            'const EMBEDDED_CONFIG = null; // __EMBEDDED_CONFIG_PLACEHOLDER__',
+            `const EMBEDDED_CONFIG = ${configJson};`
+        );
+        cfgJs = cfgJs.replace(
+            'const IS_STUDENT_STANDALONE = false; // __STANDALONE_FLAG_PLACEHOLDER__',
+            'const IS_STUDENT_STANDALONE = true;'
+        );
+
+        // Inline CSS dan JS agar file unduhan bisa dibuka mandiri (single-file)
+        html = html.replace(
+            '<link rel="stylesheet" href="./css/style.css">',
+            `<style>\n${css}\n</style>`
+        );
+        html = html.replace(
+            /<script src="\.\/js\/config\.js"><\/script>\s*<script src="\.\/js\/student\.js"><\/script>\s*<script src="\.\/js\/teacher\.js"><\/script>\s*<script src="\.\/js\/app\.js"><\/script>/,
+            `<script>\n${cfgJs}\n\n${studentJs}\n\n${appJs}\n</script>`
+        );
+
+        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Exambro-Siswa-SMP-Merdeka.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        showTeacherToast('File Exambro-Siswa-SMP-Merdeka.html berhasil diunduh! Siap dibagikan ke HP siswa.');
+    } catch (e) {
+        showTeacherToast('Ekspor file mandiri memerlukan akses web/server (HTTP/HTTPS). Gunakan tombol "Salin Link Ujian Siswa" jika dibuka offline.');
+    }
+}
+
+async function copyShareableStudentLink() {
+    try {
+        const encoded = encodeConfigBase64(subjectsData);
+        const baseUrl = window.location.href.split('#')[0];
+        const shareUrl = `${baseUrl}#cfg=${encoded}`;
+
+        await copyTextToClipboard(shareUrl);
+        showTeacherToast('Link Ujian Siswa (termasuk pengaturan soal & token) berhasil disalin ke clipboard!');
+    } catch (e) {
+        showTeacherToast('Gagal membuat tautan konfigurasi.');
+    }
+}

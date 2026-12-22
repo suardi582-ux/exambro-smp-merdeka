@@ -1,0 +1,19 @@
+{
+  "name": "Exambro SMP - Kurikulum Merdeka",
+  "short_name": "Exambro SMP",
+  "description": "Aplikasi ujian aman (Secure Browser) untuk SMP Kurikulum Merdeka dengan Portal Guru dan Portal Siswa.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0f172a",
+  "theme_color": "#4f46e5",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
